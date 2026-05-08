@@ -7,11 +7,13 @@ from PyQt6.QtWidgets import (
     QLineEdit, 
     QPushButton, 
     QFrame, 
-    QTextEdit
+    QTextEdit,
+    QFileDialog
 )
 from PyQt6.QtCore import Qt, QDate
 
-from .custom_widgets import NoWheelComboBox, NoWheelDateEdit
+from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit
+from viewmodels.camera_viewmodel import CameraViewModel
 
 
 def create_title(text):
@@ -113,31 +115,78 @@ class LEDPanel(QFrame):
         layout.addWidget(text_edit, stretch=1) 
 
 
-class CameraPanel(QFrame):
+class CameraView(QWidget):
     def __init__(self):
         super().__init__()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        self.setWindowTitle("獨立攝影機介面")
+        self.setMinimumSize(800, 600)
         
-        fps_label = QLabel("FPS: 0")
-        fps_label.setObjectName("FpsLabel")
-        layout.addWidget(fps_label)
+        self.viewmodel = CameraViewModel()
+        self._init_ui()
+        self._bind_viewmodel()
+        self.viewmodel.start()
 
-        preview = QLabel("攝影機畫面預覽")
-        preview.setObjectName("CameraPreview")
-        preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        preview.setMinimumHeight(400) 
-        layout.addWidget(preview, stretch=1)
+    def _init_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 10, 10, 10)
+        
+        self.fps_label = QLabel("FPS: 0")
+        layout.addWidget(self.fps_label)
 
-        path_entry = QLineEdit("預設儲存資料位置")
-        path_entry.setReadOnly(True)
-        layout.addWidget(path_entry)
+        self.preview_label = QLabel("攝影機畫面預覽")
+        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_label.setMinimumHeight(400)
+        self.preview_label.setStyleSheet("background-color: black; color: white;")
+        layout.addWidget(self.preview_label, stretch=1)
+
+        self.path_entry = QLineEdit()
+        self.path_entry.setReadOnly(True)
+        layout.addWidget(self.path_entry)
 
         btn_layout = QHBoxLayout()
-        btn_layout.addWidget(QPushButton("開始錄影"))
-        btn_layout.addWidget(QPushButton("更改儲存資料位置"))
-        btn_layout.addWidget(QPushButton("完成"))
+        self.btn_record = QPushButton("開始錄影")
+        self.btn_path = QPushButton("更改儲存資料位置")
+        self.btn_finish = QPushButton("完成")
+        
+        btn_layout.addWidget(self.btn_record)
+        btn_layout.addWidget(self.btn_path)
+        btn_layout.addWidget(self.btn_finish)
         layout.addLayout(btn_layout)
+
+    def _bind_viewmodel(self):
+        self.viewmodel.fps_update.connect(self.fps_label.setText)
+        self.viewmodel.frame_update.connect(self.update_preview)
+        self.viewmodel.path_updated.connect(self.path_entry.setText)
+        self.viewmodel.recording_status_changed.connect(self._update_record_ui)
+
+        self.btn_path.clicked.connect(self._choose_directory)
+        self.btn_record.clicked.connect(self.viewmodel.toggle_recording)
+        self.btn_finish.clicked.connect(self.close)
+
+    def _choose_directory(self):
+        dir_path = QFileDialog.getExistingDirectory(self, "選擇儲存資料夾", self.viewmodel.save_dir)
+        if dir_path:
+            self.viewmodel.set_save_directory(dir_path)
+
+    def _update_record_ui(self, is_recording):
+        if is_recording:
+            self.btn_record.setText("停止錄影")
+            self.btn_record.setStyleSheet("background-color: #ff4444; color: white; font-weight: bold;")
+        else:
+            self.btn_record.setText("開始錄影")
+            self.btn_record.setStyleSheet("")
+
+    def update_preview(self, pixmap):
+        scaled_pixmap = pixmap.scaled(
+            self.preview_label.width(), self.preview_label.height(), 
+            Qt.AspectRatioMode.KeepAspectRatio, 
+            Qt.TransformationMode.SmoothTransformation
+        )
+        self.preview_label.setPixmap(scaled_pixmap)
+
+    def closeEvent(self, event):
+        self.viewmodel.stop()
+        event.accept()
 
 
 class SinglePageDashboard(QWidget):
@@ -159,7 +208,7 @@ class SinglePageDashboard(QWidget):
         left_col.addWidget(LanguagePanel())
         left_col.addWidget(LEDPanel(), stretch=1) 
         
-        right_col.addWidget(CameraPanel(), stretch=1)
+        right_col.addWidget(CameraView(), stretch=1)
         
         main_layout.addWidget(left_col_widget, 4)
         main_layout.addWidget(right_col_widget, 6)
