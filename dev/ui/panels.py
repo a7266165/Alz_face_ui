@@ -130,8 +130,18 @@ class CameraView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
         
+        # 頂部資訊列 (FPS 與 錄影時間)
+        top_info_layout = QHBoxLayout()
         self.fps_label = QLabel("FPS: 0")
-        layout.addWidget(self.fps_label)
+        
+        self.time_label = QLabel("🔴 00:00:00")
+        self.time_label.setStyleSheet("color: red; font-weight: bold; font-size: 16px;")
+        self.time_label.setVisible(False)  # 預設隱藏
+        
+        top_info_layout.addWidget(self.fps_label)
+        top_info_layout.addStretch()
+        top_info_layout.addWidget(self.time_label)
+        layout.addLayout(top_info_layout)
 
         self.preview_label = QLabel("攝影機畫面預覽")
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -158,10 +168,11 @@ class CameraView(QWidget):
         self.viewmodel.frame_update.connect(self.update_preview)
         self.viewmodel.path_updated.connect(self.path_entry.setText)
         self.viewmodel.recording_status_changed.connect(self._update_record_ui)
+        self.viewmodel.record_time_updated.connect(self.time_label.setText)
 
         self.btn_path.clicked.connect(self._choose_directory)
         self.btn_record.clicked.connect(self.viewmodel.toggle_recording)
-        self.btn_finish.clicked.connect(self.close)
+        self.btn_finish.clicked.connect(lambda: print("TBD"))
 
     def _choose_directory(self):
         dir_path = QFileDialog.getExistingDirectory(self, "選擇儲存資料夾", self.viewmodel.save_dir)
@@ -169,6 +180,7 @@ class CameraView(QWidget):
             self.viewmodel.set_save_directory(dir_path)
 
     def _update_record_ui(self, is_recording):
+        self.time_label.setVisible(is_recording)
         if is_recording:
             self.btn_record.setText("停止錄影")
             self.btn_record.setStyleSheet("background-color: #ff4444; color: white; font-weight: bold;")
