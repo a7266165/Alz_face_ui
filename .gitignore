@@ -1,0 +1,16 @@
+__pycache__
+.venv
+*.mp4
+*.jpg
+*.png
+*.csv
+*.tsv
+*.SLDPRT
+*.STL
+*.db
+*.stp
+*.STEP
+*.SLDASM
+*.pdf
+*.npy
+*.txt

@@ -1,0 +1,17 @@
+[project]
+name = "alzheimerresearch"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "opencv-python",
+    "PyQt6",
+    "pyrealsense2",
+    "pyserial",
+    "pandas",
+    "matplotlib",
+    "numpy",
+    "scipy",
+    "mediapipe",
+]
