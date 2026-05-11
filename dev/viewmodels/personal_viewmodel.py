@@ -32,6 +32,7 @@ class PersonalViewModel(QObject):
         self.current_subject_id = ""
         self.current_trial_id = ""
 
+        self._create_empty_csv()  # 確保 CSV 檔存在且有標頭
         self.query_set = None  
 
     # ---------- 即時狀態同步 (View → VM) ----------
@@ -75,7 +76,6 @@ class PersonalViewModel(QObject):
         if self._find_record(subject_id, trial_id, session_date):
             self.duplicate_found.emit(subject_id, trial_id, session_date)
             return
-        self.query_set.add((subject_id, trial_id, session_date))  
 
         try:
             file_exists = os.path.exists(self.csv_file)
@@ -86,6 +86,7 @@ class PersonalViewModel(QObject):
                     writer.writeheader()
                 writer.writerow(row)
             self.save_succeeded.emit("資料已成功儲存!")
+            self.query_set.add((subject_id, trial_id, session_date))  
         except Exception as e:
             self.save_failed.emit(f"無法寫入檔案:\n{e}")
 
@@ -110,12 +111,17 @@ class PersonalViewModel(QObject):
     def _create_query_set(self, csv_file: str):
         if self.query_set is not None:
             return
-        try:
-            self.query_set = set()
-            with open(csv_file, "r", encoding="utf-8-sig", newline="") as f:
-                reader = csv.DictReader(f)
-                for row in reader:
-                    key = (row.get("編號"), row.get("試次序號"), row.get("收案日期"))
-                    self.query_set.add(key)
-        except Exception as e:
-            print(f"[PersonalViewModel] 讀取 CSV 失敗: {e}")
+        self.query_set = set()
+        with open(csv_file, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                if row is None:
+                    continue
+                key = (row.get("編號"), row.get("試次序號"), row.get("收案日期"))
+                self.query_set.add(key)
+        
+    def _create_empty_csv(self):
+        if not os.path.exists(self.csv_file):
+            with open(self.csv_file, "w", encoding="utf-8-sig", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
+                writer.writeheader()
