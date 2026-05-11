@@ -9,8 +9,9 @@ from devices.camera import CameraWorker, VideoRecorder, FpsCalculator
 class CameraViewModel(QObject):
     """攝影機預覽與錄製的 ViewModel:
 
-    錄製是被動的:由外部呼叫 `start_recording_to(path)` 才開始,不再
-    自行決定檔名。檔名規則交給 SessionViewModel 等 orchestrator 來決定。
+    錄製是被動的:由外部呼叫 `start_recording_to(path)` 才開始。
+    額外支援單次錄製的幀數上限,達上限時 recorder 會自行停止寫入,
+    本 VM 隨後同步狀態並透過 `frame_limit_auto_stopped` 訊號通知 orchestrator。
     """
 
     frame_update = pyqtSignal(QPixmap)
@@ -18,8 +19,10 @@ class CameraViewModel(QObject):
     path_updated = pyqtSignal(str)
     recording_status_changed = pyqtSignal(bool)
     record_time_updated = pyqtSignal(str)
+    frame_count_updated = pyqtSignal(int, int)        # (current, max; max=0 表示不限制)
+    frame_limit_auto_stopped = pyqtSignal()           # 因達幀數上限而自動停止
 
-    _start_record_signal = pyqtSignal(str, int, int)
+    _start_record_signal = pyqtSignal(str, int, int, int)  # filepath, width, height, max_frames
     _stop_record_signal = pyqtSignal()
 
     def __init__(self):
@@ -33,6 +36,7 @@ class CameraViewModel(QObject):
 
         self.save_dir = os.getcwd()
         self.is_recording = False
+        self.max_frames = 0  # 0 = 不限制
         self._started = False
 
         self.record_timer = QTimer()
@@ -62,6 +66,10 @@ class CameraViewModel(QObject):
         self._start_record_signal.connect(self.recorder.start_recording)
         self._stop_record_signal.connect(self.recorder.stop_recording)
 
+        # 幀數上限相關
+        self.recorder.frame_written.connect(self.frame_count_updated.emit)
+        self.recorder.frame_limit_reached.connect(self._on_frame_limit_reached)
+
     # ---------- 生命週期 ----------
     def start(self):
         if self._started:
@@ -89,14 +97,21 @@ class CameraViewModel(QObject):
             self.save_dir = path
             self.path_updated.emit(self.save_dir)
 
-    # ---------- 錄製控制 (由 orchestrator 主動呼叫) ----------
+    def set_max_frames(self, n: int):
+        """設定單次錄製的幀數上限 (0 = 不限制)。錄製中設定不會生效於當次錄影"""
+        self.max_frames = max(0, int(n))
+
+    # ---------- 錄製控制 ----------
     def start_recording_to(self, filepath: str):
         if self.is_recording:
             return
         self.is_recording = True
-        self._start_record_signal.emit(filepath, self.worker.height, self.worker.width)
+        self._start_record_signal.emit(
+            filepath, self.worker.height, self.worker.width, self.max_frames
+        )
         self.record_seconds = 0
         self.record_time_updated.emit("🔴 00:00:00")
+        self.frame_count_updated.emit(0, self.max_frames)
         self.record_timer.start(1000)
         self.recording_status_changed.emit(True)
 
@@ -109,6 +124,15 @@ class CameraViewModel(QObject):
         self.recording_status_changed.emit(False)
 
     # ---------- 內部 ----------
+    def _on_frame_limit_reached(self):
+        """recorder 已自行停止;本端只需同步 VM 狀態,不再回送 stop 訊號"""
+        if not self.is_recording:
+            return
+        self.frame_limit_auto_stopped.emit()  # 先通知,讓 orchestrator 寫紀錄
+        self.is_recording = False
+        self.record_timer.stop()
+        self.recording_status_changed.emit(False)
+
     def _update_time(self):
         self.record_seconds += 1
         h, rem = divmod(self.record_seconds, 3600)
