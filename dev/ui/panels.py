@@ -8,12 +8,14 @@ from PyQt6.QtWidgets import (
     QPushButton, 
     QFrame, 
     QTextEdit,
-    QFileDialog
+    QFileDialog,
+    QMessageBox,
 )
 from PyQt6.QtCore import Qt, QDate
 
 from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit
 from viewmodels.camera_viewmodel import CameraViewModel
+from viewmodels.personal_viewmodel import PersonalViewModel
 
 
 def create_title(text):
@@ -26,49 +28,140 @@ class PersonalPanel(QFrame):
     def __init__(self):
         super().__init__()
         self.setObjectName("Card")
+        self.viewmodel = PersonalViewModel()
+
+        self._init_ui()
+        self._bind_viewmodel()
+
+        # 初始化時觸發一次年齡計算
+        self.viewmodel.calculate_age(self.birth_dt.date(), self.session_dt.date())
+
+    # ---------- UI ----------
+    def _init_ui(self):
         layout = QVBoxLayout(self)
         layout.addWidget(create_title("個人資料登記"))
 
         grid = QGridLayout()
-        fields = [("編號 :", QLineEdit(), 0, 0, "ID"), ("試次序號 :", QLineEdit(), 0, 2, "TrialID"), 
-                  ("身高 :", QLineEdit(), 1, 0, "Height"), ("體重 :", QLineEdit(), 1, 2, "Weight")]
-        for lbl, wgt, r, c, obj_name in fields:
-            grid.addWidget(QLabel(lbl), r, c)
-            wgt.setObjectName(obj_name)
-            grid.addWidget(wgt, r, c + 1)
-            
-        cb = NoWheelComboBox()
-        cb.addItems(["請選擇", "男", "女"])
-        cb.setObjectName("GenderComboBox")
 
-        birth_dt = NoWheelDateEdit()
-        birth_dt.setObjectName("BirthDate")
-        birth_dt.setDate(QDate.currentDate())
-        birth_dt.setCalendarPopup(True)
+        # 文字輸入欄位
+        self.id_edit = QLineEdit();      self.id_edit.setObjectName("ID")
+        self.trial_edit = QLineEdit();   self.trial_edit.setObjectName("TrialID")
+        self.height_edit = QLineEdit();  self.height_edit.setObjectName("Height")
+        self.weight_edit = QLineEdit();  self.weight_edit.setObjectName("Weight")
 
-        session_dt = NoWheelDateEdit()
-        session_dt.setObjectName("SessionDate")
-        session_dt.setDate(QDate.currentDate())
-        session_dt.setCalendarPopup(True)
+        grid.addWidget(QLabel("編號 :"), 0, 0);     grid.addWidget(self.id_edit, 0, 1)
+        grid.addWidget(QLabel("試次序號 :"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
+        grid.addWidget(QLabel("身高 :"), 1, 0);     grid.addWidget(self.height_edit, 1, 1)
+        grid.addWidget(QLabel("體重 :"), 1, 2);     grid.addWidget(self.weight_edit, 1, 3)
 
-        age_ledit = QLineEdit()
-        age_ledit.setObjectName("Age")
+        # 性別
+        self.gender_cb = NoWheelComboBox()
+        self.gender_cb.addItems(["請選擇", "男", "女"])
+        self.gender_cb.setObjectName("GenderComboBox")
 
-        save_btn = QPushButton("儲存資料")
-        save_btn.setObjectName("SavePersonalData")
+        # 出生日期
+        self.birth_dt = NoWheelDateEdit()
+        self.birth_dt.setObjectName("BirthDate")
+        self.birth_dt.setDisplayFormat("yyyy-MM-dd")
+        self.birth_dt.setDate(QDate.currentDate())
+        self.birth_dt.setCalendarPopup(True)
 
-        grid.addWidget(QLabel("性別 :"), 2, 0)
-        grid.addWidget(cb, 2, 1)
-        grid.addWidget(QLabel("出生日期 :"), 2, 2)
-        grid.addWidget(birth_dt, 2, 3)
-        grid.addWidget(QLabel("收案日期 :"), 3, 0)
-        grid.addWidget(session_dt, 3, 1)
-        grid.addWidget(QLabel("年齡 :"), 3, 2)
-        grid.addWidget(age_ledit, 3, 3)
-        grid.addWidget(save_btn, 4, 0, 1, 4)
+        # 收案日期
+        self.session_dt = NoWheelDateEdit()
+        self.session_dt.setObjectName("SessionDate")
+        self.session_dt.setDisplayFormat("yyyy-MM-dd")
+        self.session_dt.setDate(QDate.currentDate())
+        self.session_dt.setCalendarPopup(True)
+
+        # 年齡 (由 ViewModel 計算後寫入,唯讀)
+        self.age_edit = QLineEdit()
+        self.age_edit.setObjectName("Age")
+        self.age_edit.setReadOnly(True)
+
+        # 儲存按鈕
+        self.save_btn = QPushButton("儲存資料")
+        self.save_btn.setObjectName("SavePersonalData")
+
+        grid.addWidget(QLabel("性別 :"), 2, 0);     grid.addWidget(self.gender_cb, 2, 1)
+        grid.addWidget(QLabel("出生日期 :"), 2, 2); grid.addWidget(self.birth_dt, 2, 3)
+        grid.addWidget(QLabel("收案日期 :"), 3, 0); grid.addWidget(self.session_dt, 3, 1)
+        grid.addWidget(QLabel("年齡 :"), 3, 2);     grid.addWidget(self.age_edit, 3, 3)
+        grid.addWidget(self.save_btn, 4, 0, 1, 4)
 
         layout.addLayout(grid)
 
+    # ---------- ViewModel 繫結 ----------
+    def _bind_viewmodel(self):
+        # ViewModel → View
+        self.viewmodel.age_calculated.connect(self.age_edit.setText)
+        self.viewmodel.duplicate_found.connect(self._on_duplicate_found)
+        self.viewmodel.validation_error.connect(self._on_validation_error)
+        self.viewmodel.save_succeeded.connect(self._on_save_succeeded)
+        self.viewmodel.save_failed.connect(self._on_save_failed)
+
+        # View → ViewModel
+        self.birth_dt.dateChanged.connect(self._request_age_update)
+        self.session_dt.dateChanged.connect(self._request_age_update)
+        self.id_edit.editingFinished.connect(self._request_duplicate_check)
+        self.trial_edit.editingFinished.connect(self._request_duplicate_check)
+        self.save_btn.clicked.connect(self._request_save)
+
+    # ---------- 將 UI 狀態轉發至 ViewModel ----------
+    def _request_age_update(self):
+        self.viewmodel.calculate_age(self.birth_dt.date(), self.session_dt.date())
+
+    def _request_duplicate_check(self):
+        self.viewmodel.check_duplicate(self.id_edit.text(), self.trial_edit.text())
+
+    def _request_save(self):
+        gender = self.gender_cb.currentText()
+        if self.gender_cb.currentIndex() == 0:  # 「請選擇」視為未填
+            gender = ""
+
+        data = {
+            "編號":     self.id_edit.text().strip(),
+            "試次序號": self.trial_edit.text().strip(),
+            "身高":     self.height_edit.text().strip(),
+            "體重":     self.weight_edit.text().strip(),
+            "性別":     gender,
+            "出生日期": self.birth_dt.date().toString("yyyy-MM-dd"),
+            "收案日期": self.session_dt.date().toString("yyyy-MM-dd"),
+            "年齡":     self.age_edit.text(),
+        }
+        self.viewmodel.save_data(data)
+
+    # ---------- ViewModel 訊號的反應 ----------
+    def _on_duplicate_found(self, subject_id, trial_id):
+        QMessageBox.warning(
+            self, "資料重複",
+            f"編號 {subject_id} 與試次序號 {trial_id} 的資料已存在!"
+        )
+
+    def _on_validation_error(self, title, message):
+        QMessageBox.warning(self, title, message)
+        # 把游標跳到對應欄位
+        if "編號" in message:
+            self.id_edit.setFocus()
+        elif "試次序號" in message:
+            self.trial_edit.setFocus()
+
+    def _on_save_succeeded(self, message):
+        QMessageBox.information(self, "儲存成功", message)
+
+    def _on_save_failed(self, message):
+        QMessageBox.critical(self, "儲存失敗", message)
+
+    # ---------- Public API ----------
+    def clear_fields(self):
+        """清空所有欄位 (供「完成」按鈕呼叫)"""
+        self.id_edit.clear()
+        self.trial_edit.clear()
+        self.height_edit.clear()
+        self.weight_edit.clear()
+        self.gender_cb.setCurrentIndex(0)
+        self.birth_dt.setDate(QDate.currentDate())
+        self.session_dt.setDate(QDate.currentDate())
+        # dateChanged 訊號會自動觸發年齡重算
 
 
 class LanguagePanel(QFrame):
@@ -115,7 +208,6 @@ class LEDPanel(QFrame):
         layout.addWidget(QLabel("測試紀錄 :"))
         text_edit = QTextEdit()
         text_edit.setObjectName("Log")
-        # text_edit.setMinimumHeight(100) 
         layout.addWidget(text_edit, stretch=1) 
 
 
@@ -220,11 +312,20 @@ class SinglePageDashboard(QWidget):
         right_col = QVBoxLayout(right_col_widget)
         right_col_widget.setMinimumWidth(600) 
         
-        left_col.addWidget(PersonalPanel())
-        left_col.addWidget(LanguagePanel())
-        left_col.addWidget(LEDPanel(), stretch=1) 
+        # 儲存 reference 以便讓「完成」按鈕清空個人資料欄位
+        self.personal_panel = PersonalPanel()
+        self.language_panel = LanguagePanel()
+        self.led_panel = LEDPanel()
+        self.camera_view = CameraView()
+
+        left_col.addWidget(self.personal_panel)
+        left_col.addWidget(self.language_panel)
+        left_col.addWidget(self.led_panel, stretch=1) 
         
-        right_col.addWidget(CameraView(), stretch=1)
+        right_col.addWidget(self.camera_view, stretch=1)
         
         main_layout.addWidget(left_col_widget, 4)
         main_layout.addWidget(right_col_widget, 6)
+
+        # 「完成」按鈕 → 清空個人資料登記欄位
+        self.camera_view.btn_finish.clicked.connect(self.personal_panel.clear_fields)
