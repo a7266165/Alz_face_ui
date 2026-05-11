@@ -28,25 +28,48 @@ class FaceDetector:
         return faces if len(faces) > 0 else None
 
 class VideoRecorder(QObject):
-    """獨立的錄影類別"""
+    """獨立的錄影類別
+    
+    支援單次錄製的幀數上限:
+    - max_frames = 0 → 無上限
+    - max_frames > 0 → 達到上限時自動關閉 writer,並發出訊號通知上層
+    """
+
+    frame_written = pyqtSignal(int, int)       # (current_count, max_frames)
+    frame_limit_reached = pyqtSignal()         # 達到 max_frames 時觸發
+
     def __init__(self):
         super().__init__()
         self.writer = None
         self.is_recording = False
+        self.max_frames = 0
+        self.frame_count = 0
 
-    @pyqtSlot(str, int, int)
-    def start_recording(self, filepath, width, height):
+    @pyqtSlot(str, int, int, int)
+    def start_recording(self, filepath, width, height, max_frames):
         fourcc = cv2.VideoWriter_fourcc(*'mp4v')
         self.writer = cv2.VideoWriter(filepath, fourcc, 30.0, (width, height))
         self.is_recording = True
+        self.max_frames = max(0, int(max_frames))
+        self.frame_count = 0
 
     @pyqtSlot(np.ndarray)
     def write_frame(self, frame):
-        if self.is_recording and self.writer is not None:
-            self.writer.write(frame)
+        if not self.is_recording or self.writer is None:
+            return
+        self.writer.write(frame)
+        self.frame_count += 1
+        self.frame_written.emit(self.frame_count, self.max_frames)
+
+        if self.max_frames > 0 and self.frame_count >= self.max_frames:
+            self._release_writer()
+            self.frame_limit_reached.emit()
 
     @pyqtSlot()
     def stop_recording(self):
+        self._release_writer()
+
+    def _release_writer(self):
         self.is_recording = False
         if self.writer:
             self.writer.release()
