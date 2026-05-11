@@ -115,7 +115,7 @@ class PersonalPanel(QFrame):
         self.viewmodel.calculate_age(self.birth_dt.date(), self.session_dt.date())
 
     def _request_duplicate_check(self):
-        self.viewmodel.check_duplicate(self.id_edit.text(), self.trial_edit.text())
+        self.viewmodel.check_duplicate(self.id_edit.text(), self.trial_edit.text(), self.session_dt.date().toString("yyyy-MM-dd"))
 
     def _request_save(self):
         gender = self.gender_cb.currentText() if self.gender_cb.currentIndex() != 0 else ""
@@ -130,10 +130,10 @@ class PersonalPanel(QFrame):
             "年齡":     self.age_edit.text(),
         })
 
-    def _on_duplicate_found(self, subject_id, trial_id):
+    def _on_duplicate_found(self, subject_id, trial_id, session_date):
         QMessageBox.warning(
             self, "資料重複",
-            f"編號 {subject_id} 與試次序號 {trial_id} 的資料已存在!"
+            f"編號 {subject_id} 與試次序號 {trial_id} 在 {session_date} 的資料已存在!"
         )
 
     def _on_validation_error(self, title, message):
@@ -336,6 +336,7 @@ class CameraView(QWidget):
         self.frame_limit_input.setSingleStep(30)        # 30 fps → 一格 ≈ 1 秒
         self.frame_limit_input.setSpecialValueText("不限制")  # 當值為 0 時顯示
         self.frame_limit_input.setValue(0)
+        self.frame_limit_input.setValue(1216)
         self.frame_limit_input.setSuffix(" 幀")
         self.frame_limit_input.setMinimumWidth(140)
         frame_row.addWidget(self.frame_limit_input)
