@@ -1,4 +1,4 @@
-from PyQt6.QtWidgets import QComboBox, QDateEdit
+from PyQt6.QtWidgets import QComboBox, QDateEdit, QSpinBox
 
 
 class NoWheelDateEdit(QDateEdit):
@@ -6,4 +6,8 @@ class NoWheelDateEdit(QDateEdit):
 
 
 class NoWheelComboBox(QComboBox):
+    def wheelEvent(self, event): pass
+
+
+class NoWheelSpinBox(QSpinBox):
     def wheelEvent(self, event): pass
