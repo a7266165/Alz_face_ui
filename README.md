@@ -4,7 +4,7 @@
 ## GUI 介面設計
 
 <p align="center">
-	<img src="images/image.png" alt="GUI Preview" width="75%" />
+	<img src="assets/images/image.png" alt="GUI Preview" width="75%" />
 </p>
 
 
@@ -75,10 +75,11 @@
 ## 使用的設計架構
 採用 MVVM (Model-View-ViewModel) 設計架構來實現 GUI 介面，將資料模型、視圖和邏輯分離，提高程式的可維護性和可擴展性。
 
-## 目前專案的檔案結構
+## 目前專案的原始碼檔案結構
 
 ```
 dev/
+├── main.py
 ├── devices/
 │   ├── camera.py
 │   ├── led.ino
@@ -87,7 +88,21 @@ dev/
 │   ├── custom_widgets.py
 │   ├── panels.py
 │   └── style.py
-├── viewmodels/
-│	└── camera_viewmodel.py
-└── main.py
+└── viewmodels/
+	├── camera_viewmodel.py
+	├── language_viewmodel.py
+	├── led_viewmodel.py
+	├── personal_viewmodel.py
+	└── session_viewmodel.py
 ```
+
+## 打包可執行檔
+使用 PyInstaller 來打包 Python 程式為可執行檔，以下是打包的步驟:
+1. 安裝 PyInstaller:
+   ```
+   pip install pyinstaller
+   ```
+2. 在專案根目錄下執行以下命令來打包程式:
+   ```
+   pyinstaller AlzheimerResearch.spec
+   ```
