@@ -19,7 +19,7 @@ class PersonalViewModel(QObject):
 
     # 對 View 的訊號
     age_calculated   = pyqtSignal(str)
-    duplicate_found  = pyqtSignal(str, str)
+    duplicate_found  = pyqtSignal(str, str, str)
     validation_error = pyqtSignal(str, str)
     save_succeeded   = pyqtSignal(str)
     save_failed      = pyqtSignal(str)
@@ -31,6 +31,8 @@ class PersonalViewModel(QObject):
         # 即時狀態:由 View 透過 set_xxx 同步進來
         self.current_subject_id = ""
         self.current_trial_id = ""
+
+        self.query_set = None  
 
     # ---------- 即時狀態同步 (View → VM) ----------
     def set_subject_id(self, text: str):
@@ -49,17 +51,19 @@ class PersonalViewModel(QObject):
             age -= 1
         self.age_calculated.emit(str(age))
 
-    def check_duplicate(self, subject_id: str, trial_id: str):
+    def check_duplicate(self, subject_id: str, trial_id: str, session_date: str):
         subject_id = (subject_id or "").strip()
         trial_id = (trial_id or "").strip()
+        session_date = (session_date or "").strip()
         if not subject_id or not trial_id:
             return
-        if self._find_record(subject_id, trial_id):
-            self.duplicate_found.emit(subject_id, trial_id)
+        if self._find_record(subject_id, trial_id, session_date):
+            self.duplicate_found.emit(subject_id, trial_id, session_date)
 
     def save_data(self, data: dict):
         subject_id = data.get("編號", "").strip()
         trial_id = data.get("試次序號", "").strip()
+        session_date = data.get("收案日期", "").strip()
 
         if not subject_id:
             self.validation_error.emit("欄位未填", "請輸入「編號」!")
@@ -68,9 +72,10 @@ class PersonalViewModel(QObject):
             self.validation_error.emit("欄位未填", "請輸入「試次序號」!")
             return
 
-        if self._find_record(subject_id, trial_id):
-            self.duplicate_found.emit(subject_id, trial_id)
+        if self._find_record(subject_id, trial_id, session_date):
+            self.duplicate_found.emit(subject_id, trial_id, session_date)
             return
+        self.query_set.add((subject_id, trial_id, session_date))  
 
         try:
             file_exists = os.path.exists(self.csv_file)
@@ -91,15 +96,26 @@ class PersonalViewModel(QObject):
         self.fields_cleared.emit()
 
     # ---------- 內部 ----------
-    def _find_record(self, subject_id: str, trial_id: str) -> bool:
+    def _find_record(self, subject_id: str, trial_id: str, session_date: str) -> bool:
         if not os.path.exists(self.csv_file):
             return False
+        self._create_query_set(self.csv_file)
+        if self.query_set is None:
+            return False
+        key = (subject_id, trial_id, session_date)
+        if key in self.query_set:
+            return True
+        return False
+
+    def _create_query_set(self, csv_file: str):
+        if self.query_set is not None:
+            return
         try:
-            with open(self.csv_file, "r", encoding="utf-8-sig", newline="") as f:
+            self.query_set = set()
+            with open(csv_file, "r", encoding="utf-8-sig", newline="") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    if row.get("編號") == subject_id and row.get("試次序號") == trial_id:
-                        return True
+                    key = (row.get("編號"), row.get("試次序號"), row.get("收案日期"))
+                    self.query_set.add(key)
         except Exception as e:
             print(f"[PersonalViewModel] 讀取 CSV 失敗: {e}")
-        return False
