@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QDate
 
-from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit
+from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, NoWheelSpinBox
 from viewmodels.personal_viewmodel import PersonalViewModel
 from viewmodels.language_viewmodel import LanguageViewModel
 from viewmodels.led_viewmodel import LEDViewModel
@@ -42,7 +42,6 @@ class PersonalPanel(QFrame):
 
         self._init_ui()
         self._bind_viewmodel()
-        # 觸發一次初始年齡計算
         self.viewmodel.calculate_age(self.birth_dt.date(), self.session_dt.date())
 
     def _init_ui(self):
@@ -93,7 +92,6 @@ class PersonalPanel(QFrame):
         layout.addLayout(grid)
 
     def _bind_viewmodel(self):
-        # ViewModel → View
         self.viewmodel.age_calculated.connect(self.age_edit.setText)
         self.viewmodel.duplicate_found.connect(self._on_duplicate_found)
         self.viewmodel.validation_error.connect(self._on_validation_error)
@@ -101,18 +99,15 @@ class PersonalPanel(QFrame):
         self.viewmodel.save_failed.connect(self._on_save_failed)
         self.viewmodel.fields_cleared.connect(self._reset_widgets)
 
-        # View → ViewModel:即時同步狀態
         self.id_edit.textChanged.connect(self.viewmodel.set_subject_id)
         self.trial_edit.textChanged.connect(self.viewmodel.set_trial_id)
 
-        # View → ViewModel:動作
         self.birth_dt.dateChanged.connect(self._request_age_update)
         self.session_dt.dateChanged.connect(self._request_age_update)
         self.id_edit.editingFinished.connect(self._request_duplicate_check)
         self.trial_edit.editingFinished.connect(self._request_duplicate_check)
         self.save_btn.clicked.connect(self._request_save)
 
-    # ---------- View → VM ----------
     def _request_age_update(self):
         self.viewmodel.calculate_age(self.birth_dt.date(), self.session_dt.date())
 
@@ -132,7 +127,6 @@ class PersonalPanel(QFrame):
             "年齡":     self.age_edit.text(),
         })
 
-    # ---------- VM → View ----------
     def _on_duplicate_found(self, subject_id, trial_id):
         QMessageBox.warning(
             self, "資料重複",
@@ -153,7 +147,6 @@ class PersonalPanel(QFrame):
         QMessageBox.critical(self, "儲存失敗", message)
 
     def _reset_widgets(self):
-        """響應 ViewModel.fields_cleared:把 widget 還原成預設值"""
         self.id_edit.clear()
         self.trial_edit.clear()
         self.height_edit.clear()
@@ -195,7 +188,6 @@ class LanguagePanel(QFrame):
         self.viewmodel.language_changed.connect(self._on_language_changed)
 
     def _on_language_changed(self, lang):
-        # 高亮選中的按鈕
         if lang == LanguageViewModel.MANDARIN:
             self.btn_mandarin.setStyleSheet(self.SELECTED_QSS)
             self.btn_taiwanese.setStyleSheet("")
@@ -220,7 +212,6 @@ class LEDPanel(QFrame):
         layout = QVBoxLayout(self)
         layout.addWidget(create_title("LED示範說明介面"))
 
-        # 狀態列:標籤 + 狀態文字
         state_row = QHBoxLayout()
         state_label = QLabel("LED狀態 :")
         state_label.setObjectName("LEDStateLabel")
@@ -231,7 +222,6 @@ class LEDPanel(QFrame):
         state_row.addStretch()
         layout.addLayout(state_row)
 
-        # LED 操作按鈕
         grid = QGridLayout()
         self.btn_tutorial = QPushButton("受試前講解");      self.btn_tutorial.setObjectName("PreTrialExplain")
         self.btn_flash3 = QPushButton("示範LED閃爍三次");   self.btn_flash3.setObjectName("Flash3Times")
@@ -241,7 +231,6 @@ class LEDPanel(QFrame):
             grid.addWidget(btn, i // 2, i % 2)
         layout.addLayout(grid)
 
-        # 測試紀錄
         layout.addWidget(QLabel("測試紀錄 :"))
         self.log_edit = QTextEdit()
         self.log_edit.setObjectName("Log")
@@ -249,13 +238,11 @@ class LEDPanel(QFrame):
         layout.addWidget(self.log_edit, stretch=1)
 
     def _bind_viewmodels(self):
-        # View → VM
         self.btn_tutorial.clicked.connect(self.session_vm.request_tutorial)
         self.btn_flash3.clicked.connect(self.led_vm.flash_three_times)
         self.btn_loop.clicked.connect(self.led_vm.cycle_flash)
         self.btn_stop.clicked.connect(self.led_vm.stop)
 
-        # VM → View
         self.led_vm.status_changed.connect(self.status_text.setText)
         self.led_vm.log_message.connect(self._append_log)
         self.session_vm.log_message.connect(self._append_log)
@@ -303,6 +290,7 @@ class CameraView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
 
+        # 頂部資訊列
         top_info_layout = QHBoxLayout()
         self.fps_label = QLabel("FPS: 0")
         self.time_label = QLabel("🔴 00:00:00")
@@ -313,16 +301,38 @@ class CameraView(QWidget):
         top_info_layout.addWidget(self.time_label)
         layout.addLayout(top_info_layout)
 
+        # 攝影機預覽
         self.preview_label = QLabel("攝影機畫面預覽")
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setMinimumHeight(400)
         self.preview_label.setStyleSheet("background-color: black; color: white;")
         layout.addWidget(self.preview_label, stretch=1)
 
+        # 儲存路徑
         self.path_entry = QLineEdit()
         self.path_entry.setReadOnly(True)
         layout.addWidget(self.path_entry)
 
+        # 幀數上限設定 + 已錄製顯示
+        frame_row = QHBoxLayout()
+        frame_row.addWidget(QLabel("錄製幀數上限 :"))
+        self.frame_limit_input = NoWheelSpinBox()
+        self.frame_limit_input.setRange(0, 999_999)
+        self.frame_limit_input.setSingleStep(30)        # 30 fps → 一格 ≈ 1 秒
+        self.frame_limit_input.setSpecialValueText("不限制")  # 當值為 0 時顯示
+        self.frame_limit_input.setValue(0)
+        self.frame_limit_input.setSuffix(" 幀")
+        self.frame_limit_input.setMinimumWidth(140)
+        frame_row.addWidget(self.frame_limit_input)
+
+        self.frame_count_label = QLabel("")
+        self.frame_count_label.setStyleSheet("color: #555;")
+        frame_row.addSpacing(15)
+        frame_row.addWidget(self.frame_count_label)
+        frame_row.addStretch()
+        layout.addLayout(frame_row)
+
+        # 操作按鈕
         btn_layout = QHBoxLayout()
         self.btn_record = QPushButton("開始錄影")
         self.btn_path = QPushButton("更改儲存資料位置")
@@ -338,12 +348,14 @@ class CameraView(QWidget):
         self.camera_vm.frame_update.connect(self._update_preview)
         self.camera_vm.path_updated.connect(self.path_entry.setText)
         self.camera_vm.record_time_updated.connect(self.time_label.setText)
+        self.camera_vm.frame_count_updated.connect(self._update_frame_count)
 
         # SessionVM → View
         self.session_vm.recording_state_changed.connect(self._on_recording_state_changed)
         self.session_vm.error_occurred.connect(self._show_error)
 
         # View → VM
+        self.frame_limit_input.valueChanged.connect(self.camera_vm.set_max_frames)
         self.btn_path.clicked.connect(self._choose_directory)
         self.btn_record.clicked.connect(self.session_vm.toggle_recording)
         self.btn_finish.clicked.connect(self.session_vm.finish)
@@ -358,14 +370,26 @@ class CameraView(QWidget):
             self.btn_record.setText("開始錄影")
             self.btn_record.setStyleSheet("")
             self.time_label.setVisible(False)
+            self.frame_count_label.setVisible(False)
+            self.frame_limit_input.setEnabled(True)
         elif state == SessionViewModel.STATE_PREPARING:
             self.btn_record.setText("準備中…(點擊取消)")
             self.btn_record.setStyleSheet("background-color: #ffaa00; color: white; font-weight: bold;")
             self.time_label.setVisible(False)
+            self.frame_count_label.setVisible(False)
+            self.frame_limit_input.setEnabled(False)
         elif state == SessionViewModel.STATE_RECORDING:
             self.btn_record.setText("停止錄影")
             self.btn_record.setStyleSheet("background-color: #ff4444; color: white; font-weight: bold;")
             self.time_label.setVisible(True)
+            self.frame_count_label.setVisible(True)
+            self.frame_limit_input.setEnabled(False)
+
+    def _update_frame_count(self, current, max_frames):
+        if max_frames > 0:
+            self.frame_count_label.setText(f"已錄製 {current} / {max_frames} 幀")
+        else:
+            self.frame_count_label.setText(f"已錄製 {current} 幀")
 
     def _show_error(self, title, message):
         QMessageBox.warning(self, title, message)
@@ -429,7 +453,6 @@ class SinglePageDashboard(QWidget):
             app.aboutToQuit.connect(self._cleanup)
 
     def _cleanup(self):
-        """釋放攝影機與序列埠"""
         try:
             self.camera_vm.stop()
         except Exception as e:
