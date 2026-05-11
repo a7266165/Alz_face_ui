@@ -29,14 +29,14 @@ class FaceDetector:
 
 class VideoRecorder(QObject):
     """獨立的錄影類別
-    
+
     支援單次錄製的幀數上限:
     - max_frames = 0 → 無上限
     - max_frames > 0 → 達到上限時自動關閉 writer,並發出訊號通知上層
     """
 
-    frame_written = pyqtSignal(int, int)       # (current_count, max_frames)
-    frame_limit_reached = pyqtSignal()         # 達到 max_frames 時觸發
+    frame_written = pyqtSignal(int, int)
+    frame_limit_reached = pyqtSignal()
 
     def __init__(self):
         super().__init__()
@@ -88,6 +88,16 @@ class CameraWorker(QObject):
         self.face_detector = FaceDetector()
         self._frame_index = 0
         self._cached_faces = None
+        # 是否進行臉部偵測。錄影時關閉以降低 CPU 負載。
+        # 旗標為 bool,Python 對單一布林讀寫具原子性,跨執行緒讀寫安全。
+        self.face_detection_enabled = True
+
+    def set_face_detection(self, enabled: bool):
+        """供外部 (ViewModel) 控制是否執行臉部偵測"""
+        self.face_detection_enabled = bool(enabled)
+        if not self.face_detection_enabled:
+            # 立即清除快取的臉部框,避免畫面殘留
+            self._cached_faces = None
 
     def run(self):
         self.running = True
@@ -103,23 +113,26 @@ class CameraWorker(QObject):
                 frame = cv2.flip(frame, 1)
                 self.frame_ready.emit(frame)
                 self.processed_frame_ready.emit(self.process_frame(frame.copy()))
-        
+
         cap.release()
         self.finished.emit()
 
     def process_frame(self, frame):
         h, w, _ = frame.shape
         cx, cy = w // 2, h // 2
+        # 中央的綠色參考框輕量,維持顯示
         cv2.rectangle(frame, (cx - 40, cy - 40), (cx + 40, cy + 40), (0, 255, 0), 2)
 
-        self._frame_index += 1
-        if self._frame_index % 30 == 1:
-            self._cached_faces = self.face_detector.detect_faces(frame)
+        # 臉部偵測:只在啟用時才執行 (錄影中關閉以節省 CPU)
+        if self.face_detection_enabled:
+            self._frame_index += 1
+            if self._frame_index % 30 == 1:
+                self._cached_faces = self.face_detector.detect_faces(frame)
 
-        if self._cached_faces is not None:
-            for (x, y, fw, fh) in self._cached_faces:
-                box_color = (0, 0, 255) if x < cx < x + fw and y < cy < y + fh else (255, 0, 0)
-                cv2.rectangle(frame, (x, y), (x + fw, y + fh), box_color, 2)
+            if self._cached_faces is not None:
+                for (x, y, fw, fh) in self._cached_faces:
+                    box_color = (0, 0, 255) if x < cx < x + fw and y < cy < y + fh else (255, 0, 0)
+                    cv2.rectangle(frame, (x, y), (x + fw, y + fh), box_color, 2)
         return frame
 
     def stop(self):
