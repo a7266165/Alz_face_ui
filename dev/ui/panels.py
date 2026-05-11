@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 
 from PyQt6.QtWidgets import (
@@ -15,7 +16,9 @@ from PyQt6.QtWidgets import (
     QDialog,
     QApplication,
 )
-from PyQt6.QtCore import Qt, QDate
+from PyQt6.QtCore import Qt, QDate, QUrl
+from PyQt6.QtMultimedia import QMediaPlayer
+from PyQt6.QtMultimediaWidgets import QVideoWidget
 
 from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, NoWheelSpinBox
 from viewmodels.personal_viewmodel import PersonalViewModel
@@ -256,16 +259,28 @@ class LEDPanel(QFrame):
     def _show_tutorial_dialog(self, language):
         dlg = QDialog(self)
         dlg.setWindowTitle(f"受試者講解 ({language})")
-        dlg.setMinimumSize(480, 320)
+        dlg.setMinimumSize(640, 480)
         vbox = QVBoxLayout(dlg)
-        info = QLabel(f"此處將播放「{language}」版本的 LED 示範說明影片。\n"
-                      f"(影片整合待補)")
-        info.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        info.setWordWrap(True)
-        vbox.addWidget(info, stretch=1)
-        close_btn = QPushButton("關閉")
-        close_btn.clicked.connect(dlg.accept)
-        vbox.addWidget(close_btn)
+
+        video_widget = QVideoWidget()
+        player = QMediaPlayer(dlg)
+        player.setVideoOutput(video_widget)
+
+        video_path = os.path.abspath(
+            os.path.join("assets", "video", f"{language}_tutorial.mp4")
+        )
+        player.setSource(QUrl.fromLocalFile(video_path))
+        vbox.addWidget(video_widget, stretch=1)
+
+        btn_layout = QHBoxLayout()
+        btn_close = QPushButton("關閉")
+        btn_close.clicked.connect(dlg.accept)
+        btn_layout.addStretch()
+        btn_layout.addWidget(btn_close)
+        vbox.addLayout(btn_layout)
+
+        player.play()
+        dlg.finished.connect(player.stop)
         dlg.exec()
 
     def _show_error(self, title, message):
