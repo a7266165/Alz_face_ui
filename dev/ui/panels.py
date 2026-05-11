@@ -30,8 +30,8 @@ class PersonalPanel(QFrame):
         layout.addWidget(create_title("個人資料登記"))
 
         grid = QGridLayout()
-        fields = [("編號 :", QLineEdit(), 0, 0, "ID"), ("身高 :", QLineEdit(), 0, 2, "Height"),
-                  ("年齡 :", QLineEdit(), 1, 0, "Age"), ("體重 :", QLineEdit(), 1, 2, "Weight")]
+        fields = [("編號 :", QLineEdit(), 0, 0, "ID"), ("試次序號 :", QLineEdit(), 0, 2, "TrialID"), 
+                  ("身高 :", QLineEdit(), 1, 0, "Height"), ("體重 :", QLineEdit(), 1, 2, "Weight")]
         for lbl, wgt, r, c, obj_name in fields:
             grid.addWidget(QLabel(lbl), r, c)
             wgt.setObjectName(obj_name)
@@ -51,17 +51,21 @@ class PersonalPanel(QFrame):
         session_dt.setDate(QDate.currentDate())
         session_dt.setCalendarPopup(True)
 
-        trial_ledit = QLineEdit()
-        trial_ledit.setObjectName("TrialID")
+        age_ledit = QLineEdit()
+        age_ledit.setObjectName("Age")
+
+        save_btn = QPushButton("儲存資料")
+        save_btn.setObjectName("SavePersonalData")
 
         grid.addWidget(QLabel("性別 :"), 2, 0)
         grid.addWidget(cb, 2, 1)
-        grid.addWidget(QLabel("生日 :"), 2, 2)
+        grid.addWidget(QLabel("出生日期 :"), 2, 2)
         grid.addWidget(birth_dt, 2, 3)
         grid.addWidget(QLabel("收案日期 :"), 3, 0)
         grid.addWidget(session_dt, 3, 1)
-        grid.addWidget(QLabel("試次序號 :"), 3, 2)
-        grid.addWidget(trial_ledit, 3, 3)
+        grid.addWidget(QLabel("年齡 :"), 3, 2)
+        grid.addWidget(age_ledit, 3, 3)
+        grid.addWidget(save_btn, 4, 0, 1, 4)
 
         layout.addLayout(grid)
 
@@ -111,7 +115,7 @@ class LEDPanel(QFrame):
         layout.addWidget(QLabel("測試紀錄 :"))
         text_edit = QTextEdit()
         text_edit.setObjectName("Log")
-        text_edit.setMinimumHeight(100) 
+        # text_edit.setMinimumHeight(100) 
         layout.addWidget(text_edit, stretch=1) 
 
 
