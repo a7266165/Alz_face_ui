@@ -1,6 +1,8 @@
 import os
 
-from PyQt6.QtCore import QObject, pyqtSignal, QTimer
+from PyQt6.QtCore import QObject, pyqtSignal, QTimer, QUrl
+from PyQt6.QtMultimedia import QSoundEffect
+
 
 
 class SessionViewModel(QObject):
@@ -90,6 +92,17 @@ class SessionViewModel(QObject):
 
         self.log_message.emit(f"[錄製] 播放 {lang} 語音引導 ...")
         # TODO: 在此整合實際語音檔播放
+        audio_path = os.path.abspath(
+            os.path.join("assets", "audio", f"示範1_{lang}.wav")
+        )
+        self._voice_effect = QSoundEffect(self)        # 存成實例變數避免被 GC
+        self._voice_effect.setSource(QUrl.fromLocalFile(audio_path))
+        # 播完後才觸發 LED，取代原本的固定 QTimer
+        self._voice_effect.playingChanged.connect(
+            lambda: self._on_voice_prompt_done(filepath)
+        )
+        self._voice_effect.play()
+        self.log_message.emit(f"[錄製] 播放 {lang} 語音引導 ...")
 
         self._schedule_step(self.VOICE_PROMPT_MS, self._step_flash_led)
         self._schedule_step(
