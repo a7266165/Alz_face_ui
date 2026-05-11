@@ -75,4 +75,19 @@
 ## 使用的設計架構
 採用 MVVM (Model-View-ViewModel) 設計架構來實現 GUI 介面，將資料模型、視圖和邏輯分離，提高程式的可維護性和可擴展性。
 
+## 目前專案的檔案結構
 
+```
+dev/
+├── devices/
+│   ├── camera.py
+│   ├── led.ino
+│   └── led.py
+├── ui/
+│   ├── custom_widgets.py
+│   ├── panels.py
+│   └── style.py
+├── viewmodels/
+│	└── camera_viewmodel.py
+└── main.py
+```
