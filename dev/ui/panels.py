@@ -365,6 +365,7 @@ class CameraView(QWidget):
         self.camera_vm.path_updated.connect(self.path_entry.setText)
         self.camera_vm.record_time_updated.connect(self.time_label.setText)
         # self.camera_vm.frame_count_updated.connect(self._update_frame_count)
+        self.camera_vm.frame_limit_auto_stopped.connect(self._on_recording_auto_stopped)
 
         # SessionVM → View
         self.session_vm.recording_state_changed.connect(self._on_recording_state_changed)
@@ -400,12 +401,14 @@ class CameraView(QWidget):
             self.time_label.setVisible(True)
             # self.frame_count_label.setVisible(True)
             # self.frame_limit_input.setEnabled(False)
-
     # def _update_frame_count(self, current, max_frames):
     #     if max_frames > 0:
     #         self.frame_count_label.setText(f"已錄製 {current} / {max_frames} 幀")
     #     else:
     #         self.frame_count_label.setText(f"已錄製 {current} 幀")
+
+    def _on_recording_auto_stopped(self):
+        QMessageBox.information(self, "錄製完成", f"已超過錄製時間上限 {self.camera_vm.max_frames / 30 / 60:.0f} 分鐘, 錄製自動停止.")
 
     def _show_error(self, title, message):
         QMessageBox.warning(self, title, message)

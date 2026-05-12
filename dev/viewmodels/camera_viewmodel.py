@@ -37,7 +37,7 @@ class CameraViewModel(QObject):
 
         self.save_dir = os.getcwd()
         self.is_recording = False
-        self.max_frames = 0
+        self.max_frames = 30 * 60 * 3 # 預設 3 小時上限 (30fps * 60s * 3m)
         self._started = False
 
         self.record_timer = QTimer()
