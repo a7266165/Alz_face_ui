@@ -2,7 +2,11 @@ import os
 import time
 import cv2
 import numpy as np
+import mediapipe as mp
+from mediapipe.tasks import python
+from mediapipe.tasks.python import vision
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
+
 
 class FpsCalculator(QObject):
     fps_ready = pyqtSignal(str)
@@ -18,14 +22,70 @@ class FpsCalculator(QObject):
             self.start_time, self.frame_count = curr_time, 0
 
 class FaceDetector:
-    def __init__(self):
-        self.face_cascade = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, 'haarcascade_frontalface_default.xml'))
+    def __init__(self, backend="mediapipe"):
+        self.backend = backend
+        if backend == "haar":
+            self.face_cascade = cv2.CascadeClassifier(
+                os.path.join(cv2.data.haarcascades, 'haarcascade_frontalface_default.xml')
+            )
+            self._current_face_detect = self._haar_detect
+        elif backend == "mediapipe":
+            base_options = python.BaseOptions(
+                model_asset_path=os.path.join(
+                    os.path.dirname(__file__), "..", "..", "models", "blaze_face_short_range.tflite"
+                )
+            )
+            options = vision.FaceDetectorOptions(
+                base_options=base_options,
+                running_mode=vision.RunningMode.IMAGE,
+                min_detection_confidence=0.5
+            )
+            self.mediapipe_facedetector = vision.FaceDetector.create_from_options(options)
+            self._current_face_detect = self._mediapipe_detect
+        else:
+            raise ValueError(f"Unsupported face detection backend: {backend}")
 
-    def detect_faces(self, frame):
-        if self.face_cascade.empty(): return None
+    def _mediapipe_detect(self, frame):
+        if self.mediapipe_facedetector is None:
+            return None
+
+        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+        results = self.mediapipe_facedetector.detect(mp_image)
+
+        faces = []
+        if results.detections:
+            for detection in results.detections:
+                bbox = detection.bounding_box
+                x, y = bbox.origin_x, bbox.origin_y
+                fw, fh = bbox.width, bbox.height
+
+                h, w, _ = frame.shape
+                x = max(0, x)
+                y = max(0, y)
+                fw = min(fw, w - x)
+                fh = min(fh, h - y)
+
+                faces.append((x, y, fw, fh))
+
+        return faces if len(faces) > 0 else None
+
+    def _haar_detect(self, frame):
+        if self.face_cascade.empty():
+            return None
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         faces = self.face_cascade.detectMultiScale(gray, 1.03, 7, minSize=(100, 100))
-        return faces if len(faces) > 0 else None
+        # detectMultiScale 回傳 numpy array，統一轉成 list of tuple
+        return [tuple(f) for f in faces] if len(faces) > 0 else None
+
+    def detect_faces(self, frame):
+        return self._current_face_detect(frame)
+
+    def close(self):
+        """釋放資源，建議在程式結束前呼叫"""
+        if self.backend == "mediapipe" and self.mediapipe_facedetector is not None:
+            self.mediapipe_facedetector.close()
+        
 
 class VideoRecorder(QObject):
     """獨立的錄影類別
