@@ -191,7 +191,8 @@ class CameraWorker(QObject):
 
             if self._cached_faces is not None:
                 for (x, y, fw, fh) in self._cached_faces:
-                    box_color = (0, 0, 255) if x < cx < x + fw and y < cy < y + fh else (255, 0, 0)
+                    face_cx, face_cy = x + fw // 2, y + fh // 2
+                    box_color = (0, 0, 255) if abs(face_cx - cx) < 40 and abs(face_cy - cy) < 40 else (255, 0, 0)
                     cv2.rectangle(frame, (x, y), (x + fw, y + fh), box_color, 2)
         return frame
 
