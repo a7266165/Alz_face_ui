@@ -20,7 +20,7 @@ from PyQt6.QtCore import Qt, QDate, QUrl
 from PyQt6.QtMultimedia import QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 
-from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, NoWheelSpinBox
+from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, NoWheelSpinBox, HoverLabel
 from viewmodels.personal_viewmodel import PersonalViewModel
 from viewmodels.language_viewmodel import LanguageViewModel
 from viewmodels.led_viewmodel import LEDViewModel
@@ -58,8 +58,8 @@ class PersonalPanel(QFrame):
         self.height_edit = QLineEdit();  self.height_edit.setObjectName("Height")
         self.weight_edit = QLineEdit();  self.weight_edit.setObjectName("Weight")
 
-        grid.addWidget(QLabel("編號 :"), 0, 0);     grid.addWidget(self.id_edit, 0, 1)
-        grid.addWidget(QLabel("試次序號 :"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
+        grid.addWidget(HoverLabel("研究編號 :", "受試者的唯一識別碼，由醫院方自行定義"), 0, 0);     grid.addWidget(self.id_edit, 0, 1)
+        grid.addWidget(HoverLabel("試次序號 :", "當前受試者於今日收案的累計次數順序。\n(當天第幾次收案。例如：當天第二次測驗，序號即為 2。)"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
         grid.addWidget(QLabel("身高 :"), 1, 0);     grid.addWidget(self.height_edit, 1, 1)
         grid.addWidget(QLabel("體重 :"), 1, 2);     grid.addWidget(self.weight_edit, 1, 3)
 
