@@ -335,7 +335,6 @@ class CameraView(QWidget):
         self.frame_limit_input.setRange(0, 999_999)
         self.frame_limit_input.setSingleStep(30)        # 30 fps → 一格 ≈ 1 秒
         self.frame_limit_input.setSpecialValueText("不限制")  # 當值為 0 時顯示
-        self.frame_limit_input.setValue(0)
         self.frame_limit_input.setValue(1216)
         self.frame_limit_input.setSuffix(" 幀")
         self.frame_limit_input.setMinimumWidth(140)
