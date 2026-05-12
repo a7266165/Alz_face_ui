@@ -25,4 +25,5 @@ STYLE_SHEET = """
         padding: 15px; margin-bottom: 10px;
     }
     QFrame#CameraBox { background-color: rgb(51, 51, 51); border-radius: 8px; border: none; padding: 10px; }
+    QToolTip { font-size: 18px; }
 """
