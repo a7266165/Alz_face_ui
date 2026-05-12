@@ -20,7 +20,7 @@ from PyQt6.QtCore import Qt, QDate, QUrl
 from PyQt6.QtMultimedia import QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 
-from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, NoWheelSpinBox
+from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, NoWheelSpinBox, HoverLabel
 from viewmodels.personal_viewmodel import PersonalViewModel
 from viewmodels.language_viewmodel import LanguageViewModel
 from viewmodels.led_viewmodel import LEDViewModel
@@ -58,8 +58,8 @@ class PersonalPanel(QFrame):
         self.height_edit = QLineEdit();  self.height_edit.setObjectName("Height")
         self.weight_edit = QLineEdit();  self.weight_edit.setObjectName("Weight")
 
-        grid.addWidget(QLabel("編號 :"), 0, 0);     grid.addWidget(self.id_edit, 0, 1)
-        grid.addWidget(QLabel("試次序號 :"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
+        grid.addWidget(HoverLabel("研究編號 :", "受試者的唯一識別碼，由醫院方自行定義"), 0, 0);     grid.addWidget(self.id_edit, 0, 1)
+        grid.addWidget(HoverLabel("試次序號 :", "當前受試者於今日收案的累計次數順序。\n(當天第幾次收案。例如：當天第二次測驗，序號即為 2。)"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
         grid.addWidget(QLabel("身高 :"), 1, 0);     grid.addWidget(self.height_edit, 1, 1)
         grid.addWidget(QLabel("體重 :"), 1, 2);     grid.addWidget(self.weight_edit, 1, 3)
 
@@ -328,24 +328,25 @@ class CameraView(QWidget):
         self.path_entry.setReadOnly(True)
         layout.addWidget(self.path_entry)
 
+        # NOTE: 目前停用幀數上限設定
         # 幀數上限設定 + 已錄製顯示
-        frame_row = QHBoxLayout()
-        frame_row.addWidget(QLabel("錄製幀數上限 :"))
-        self.frame_limit_input = NoWheelSpinBox()
-        self.frame_limit_input.setRange(0, 999_999)
-        self.frame_limit_input.setSingleStep(30)        # 30 fps → 一格 ≈ 1 秒
-        self.frame_limit_input.setSpecialValueText("不限制")  # 當值為 0 時顯示
-        self.frame_limit_input.setValue(1216)
-        self.frame_limit_input.setSuffix(" 幀")
-        self.frame_limit_input.setMinimumWidth(140)
-        frame_row.addWidget(self.frame_limit_input)
+        # frame_row = QHBoxLayout()
+        # frame_row.addWidget(QLabel("錄製幀數上限 :"))
+        # self.frame_limit_input = NoWheelSpinBox()
+        # self.frame_limit_input.setRange(0, 999_999)
+        # self.frame_limit_input.setSingleStep(30)        # 30 fps → 一格 ≈ 1 秒
+        # self.frame_limit_input.setSpecialValueText("不限制")  # 當值為 0 時顯示
+        # self.frame_limit_input.setValue(1216)
+        # self.frame_limit_input.setSuffix(" 幀")
+        # self.frame_limit_input.setMinimumWidth(140)
+        # frame_row.addWidget(self.frame_limit_input)
 
-        self.frame_count_label = QLabel("")
-        self.frame_count_label.setStyleSheet("color: #555;")
-        frame_row.addSpacing(15)
-        frame_row.addWidget(self.frame_count_label)
-        frame_row.addStretch()
-        layout.addLayout(frame_row)
+        # self.frame_count_label = QLabel("")
+        # self.frame_count_label.setStyleSheet("color: #555;")
+        # frame_row.addSpacing(15)
+        # frame_row.addWidget(self.frame_count_label)
+        # frame_row.addStretch()
+        # layout.addLayout(frame_row)
 
         # 操作按鈕
         btn_layout = QHBoxLayout()
@@ -363,14 +364,15 @@ class CameraView(QWidget):
         self.camera_vm.frame_update.connect(self._update_preview)
         self.camera_vm.path_updated.connect(self.path_entry.setText)
         self.camera_vm.record_time_updated.connect(self.time_label.setText)
-        self.camera_vm.frame_count_updated.connect(self._update_frame_count)
+        # self.camera_vm.frame_count_updated.connect(self._update_frame_count)
+        self.camera_vm.frame_limit_auto_stopped.connect(self._on_recording_auto_stopped)
 
         # SessionVM → View
         self.session_vm.recording_state_changed.connect(self._on_recording_state_changed)
         self.session_vm.error_occurred.connect(self._show_error)
 
         # View → VM
-        self.frame_limit_input.valueChanged.connect(self.camera_vm.set_max_frames)
+        # self.frame_limit_input.valueChanged.connect(self.camera_vm.set_max_frames)
         self.btn_path.clicked.connect(self._choose_directory)
         self.btn_record.clicked.connect(self.session_vm.toggle_recording)
         self.btn_finish.clicked.connect(self.session_vm.finish)
@@ -385,26 +387,28 @@ class CameraView(QWidget):
             self.btn_record.setText("開始錄影")
             self.btn_record.setStyleSheet("")
             self.time_label.setVisible(False)
-            self.frame_count_label.setVisible(False)
-            self.frame_limit_input.setEnabled(True)
+            # self.frame_count_label.setVisible(False)
+            # self.frame_limit_input.setEnabled(True)
         elif state == SessionViewModel.STATE_PREPARING:
             self.btn_record.setText("準備中…(點擊取消)")
             self.btn_record.setStyleSheet("background-color: #ffaa00; color: white; font-weight: bold;")
             self.time_label.setVisible(False)
-            self.frame_count_label.setVisible(False)
-            self.frame_limit_input.setEnabled(False)
+            # self.frame_count_label.setVisible(False)
+            # self.frame_limit_input.setEnabled(False)
         elif state == SessionViewModel.STATE_RECORDING:
             self.btn_record.setText("停止錄影")
             self.btn_record.setStyleSheet("background-color: #ff4444; color: white; font-weight: bold;")
             self.time_label.setVisible(True)
-            self.frame_count_label.setVisible(True)
-            self.frame_limit_input.setEnabled(False)
+            # self.frame_count_label.setVisible(True)
+            # self.frame_limit_input.setEnabled(False)
+    # def _update_frame_count(self, current, max_frames):
+    #     if max_frames > 0:
+    #         self.frame_count_label.setText(f"已錄製 {current} / {max_frames} 幀")
+    #     else:
+    #         self.frame_count_label.setText(f"已錄製 {current} 幀")
 
-    def _update_frame_count(self, current, max_frames):
-        if max_frames > 0:
-            self.frame_count_label.setText(f"已錄製 {current} / {max_frames} 幀")
-        else:
-            self.frame_count_label.setText(f"已錄製 {current} 幀")
+    def _on_recording_auto_stopped(self):
+        QMessageBox.information(self, "錄製完成", f"已超過錄製時間上限 {self.camera_vm.max_frames / 30 / 60:.0f} 分鐘, 錄製自動停止.")
 
     def _show_error(self, title, message):
         QMessageBox.warning(self, title, message)
