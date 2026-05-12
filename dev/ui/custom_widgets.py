@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QComboBox, QDateEdit, QSpinBox, QLabel, QToolTip, QToolTip
-from PyQt6.QtGui import QCursor, QCursor, QEnterEvent
+from PyQt6.QtGui import QCursor, QCursor
 
 
 class NoWheelDateEdit(QDateEdit):

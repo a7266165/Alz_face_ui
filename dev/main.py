@@ -2,8 +2,7 @@ import sys
 
 from PyQt6.QtWidgets import QApplication, QScrollArea
 
-from ui.panels import SinglePageDashboard
-from ui.style import STYLE_SHEET
+from ui import SinglePageDashboard, STYLE_SHEET
 
 
 
