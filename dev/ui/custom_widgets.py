@@ -1,17 +1,25 @@
-from PyQt6.QtWidgets import QComboBox, QDateEdit, QSpinBox, QLabel, QToolTip, QToolTip
+from PyQt6.QtWidgets import QComboBox, QDateEdit, QSpinBox, QLabel, QToolTip, QToolTip, QHBoxLayout, QPushButton
 from PyQt6.QtGui import QCursor, QCursor
+from PyQt6.QtCore import Qt
 
 
 class NoWheelDateEdit(QDateEdit):
-    def wheelEvent(self, event): pass
+    def wheelEvent(self, event): event.ignore()
 
 
 class NoWheelComboBox(QComboBox):
-    def wheelEvent(self, event): pass
+    def wheelEvent(self, event): event.ignore()
 
 
 class NoWheelSpinBox(QSpinBox):
-    def wheelEvent(self, event): pass
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setRange(1, 999)
+        self.setSingleStep(1)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setAccelerated(True)
+
+    def wheelEvent(self, event): event.ignore()
 
 
 class HoverLabel(QLabel):
