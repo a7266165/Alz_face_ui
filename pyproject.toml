@@ -7,7 +7,6 @@ requires-python = ">=3.10"
 dependencies = [
     "opencv-python",
     "PyQt6",
-    "pyrealsense2",
     "pyserial",
     "pandas",
     "matplotlib",
