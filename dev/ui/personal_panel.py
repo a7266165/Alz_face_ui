@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import QDate
 
-from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, HoverLabel
+from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, NoWheelSpinBox, HoverLabel
 from viewmodels.personal_viewmodel import PersonalViewModel
 from ui.widget_helper import create_title
 
@@ -35,7 +35,7 @@ class PersonalPanel(QFrame):
         grid = QGridLayout()
 
         self.id_edit = QLineEdit();      self.id_edit.setObjectName("ID")
-        self.trial_edit = QLineEdit();   self.trial_edit.setObjectName("TrialID")
+        self.trial_edit = NoWheelSpinBox();    self.trial_edit.setObjectName("TrialID")
         self.height_edit = QLineEdit();  self.height_edit.setObjectName("Height")
         self.weight_edit = QLineEdit();  self.weight_edit.setObjectName("Weight")
 
