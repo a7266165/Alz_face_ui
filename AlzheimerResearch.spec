@@ -12,7 +12,6 @@ a = Analysis(
     datas=[
         ('assets', 'assets'),
         ('models', 'models'),
-        ('dev/ui/style.py', 'ui'),
     ] + mp_datas,
     hiddenimports=[
         'PyQt6',
