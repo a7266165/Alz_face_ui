@@ -40,7 +40,7 @@ class PersonalPanel(QFrame):
         self.weight_edit = QLineEdit();  self.weight_edit.setObjectName("Weight")
 
         grid.addWidget(HoverLabel("研究編號 :", "受試者的唯一識別碼，由醫院方自行定義"), 0, 0);     grid.addWidget(self.id_edit, 0, 1)
-        grid.addWidget(HoverLabel("試次序號 :", "當前受試者於今日收案的累計次數順序。\n(當天第幾次收案。例如：當天第二次測驗，序號即為 2。)"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
+        grid.addWidget(HoverLabel("收案序號 :", "受試者在當天第幾次收案\n(當天第幾次收案。例如：當天第二次收案，序號即為 2。)"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
         grid.addWidget(QLabel("身高 :"), 1, 0);     grid.addWidget(self.height_edit, 1, 1)
         grid.addWidget(QLabel("體重 :"), 1, 2);     grid.addWidget(self.weight_edit, 1, 3)
 
