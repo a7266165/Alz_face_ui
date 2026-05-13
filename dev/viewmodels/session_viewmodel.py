@@ -3,6 +3,8 @@ import os
 from PyQt6.QtCore import QObject, pyqtSignal, QTimer, QUrl
 from PyQt6.QtMultimedia import QSoundEffect
 
+from utils.paths import resource_path
+
 
 class SessionViewModel(QObject):
     """整個收案流程的協調者 (Orchestrator):
@@ -58,9 +60,7 @@ class SessionViewModel(QObject):
         ]
         
         for lang in languages:
-            audio_path = os.path.abspath(
-                os.path.join(os.path.dirname(__file__), "..", "..", "assets", "audio", f"示範1_{lang}.mp3")
-            )
+            audio_path = resource_path(os.path.join("assets", "audio", f"示範1_{lang}.mp3"))
             try:
                 if os.path.exists(audio_path):
                     voice_effect = QSoundEffect(self)

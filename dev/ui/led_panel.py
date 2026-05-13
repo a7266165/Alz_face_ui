@@ -19,6 +19,7 @@ from PyQt6.QtMultimediaWidgets import QVideoWidget
 from viewmodels.led_viewmodel import LEDViewModel
 from viewmodels.session_viewmodel import SessionViewModel
 from ui.widget_helper import create_title
+from utils.paths import resource_path
 
 
 # ============================================================
@@ -88,9 +89,7 @@ class LEDPanel(QFrame):
         player = QMediaPlayer(dlg)
         player.setVideoOutput(video_widget)
 
-        video_path = os.path.abspath(
-            os.path.join("assets", "video", f"{language}_tutorial.mp4")
-        )
+        video_path = resource_path(os.path.join("assets", "video", f"{language}_tutorial.mp4"))
         player.setSource(QUrl.fromLocalFile(video_path))
         vbox.addWidget(video_widget, stretch=1)
 

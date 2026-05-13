@@ -6,6 +6,7 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
+from utils.paths import resource_path
 
 
 class FpsCalculator(QObject):
@@ -31,9 +32,7 @@ class FaceDetector:
             self._current_face_detect = self._haar_detect
         elif backend == "mediapipe":
             base_options = python.BaseOptions(
-                model_asset_path=os.path.join(
-                    os.path.dirname(__file__), "..", "..", "models", "blaze_face_short_range.tflite"
-                )
+                model_asset_path=resource_path("models/blaze_face_short_range.tflite")
             )
             options = vision.FaceDetectorOptions(
                 base_options=base_options,
