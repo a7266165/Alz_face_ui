@@ -108,7 +108,10 @@ class SessionViewModel(QObject):
         self._schedule_step(self.VOICE_PROMPT_MS, self._step_flash_led)
         self._schedule_step(
             self.VOICE_PROMPT_MS + self.LED_PREROLL_MS,
-            lambda: self._step_begin_record(filepath),
+            lambda: (
+                self._step_begin_cycle_led(),
+                self._step_begin_record(filepath)
+            )
         )
 
     def _step_flash_led(self):
@@ -116,6 +119,12 @@ class SessionViewModel(QObject):
             return
         self.log_message.emit("[錄製] 觸發 LED 閃爍三次")
         self.led_vm.flash_three_times()
+    
+    def _step_begin_cycle_led(self):
+        if self._state != self.STATE_PREPARING:
+            return
+        self.log_message.emit("[錄製] 觸發 LED 循環閃爍")
+        self.led_vm.cycle_flash()
 
     def _step_begin_record(self, filepath):
         if self._state != self.STATE_PREPARING:
