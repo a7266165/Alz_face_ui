@@ -26,4 +26,19 @@ STYLE_SHEET = """
     }
     QFrame#CameraBox { background-color: rgb(51, 51, 51); border-radius: 8px; border: none; padding: 10px; }
     QToolTip { font-size: 18px; }
+    QSpinBox {
+                background: white; color: black;
+                border: 1.5px solid black; border-radius: 5px; padding: 5px;
+            }
+            QSpinBox::up-button, QSpinBox::down-button {
+                width: 24px; 
+            }
+            QSpinBox::up-button {
+                subcontrol-position: top right;
+            }
+            QSpinBox::down-button {
+                subcontrol-position: bottom right;
+            }
+            QSpinBox::up-button:hover, QSpinBox::down-button:hover { background: rgb(230,230,230); }
+            QSpinBox::up-button:pressed, QSpinBox::down-button:pressed { background: rgb(200,200,200); }
 """
