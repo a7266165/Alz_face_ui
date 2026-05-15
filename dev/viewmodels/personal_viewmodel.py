@@ -30,7 +30,7 @@ class PersonalViewModel(QObject):
         self.csv_file = csv_file
         # 即時狀態:由 View 透過 set_xxx 同步進來
         self.current_subject_id = ""
-        self.current_trial_id = ""
+        self.current_trial_id = "1"
 
         self._create_empty_csv()  # 確保 CSV 檔存在且有標頭
         self.query_set = None  
