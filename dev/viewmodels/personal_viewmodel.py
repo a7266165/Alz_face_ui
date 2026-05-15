@@ -35,6 +35,27 @@ class PersonalViewModel(QObject):
         self._create_empty_csv()  # 確保 CSV 檔存在且有標頭
         self.query_set = None  
 
+    def _validate_height_weight(self, height: str, weight: str) -> bool:
+        if height != "" or weight != "":
+            height_val = None
+            weight_val = None
+            
+            if (height and height.strip()):
+                height_val = float(height)
+                if not (50 <= height_val <= 200):
+                    self.validation_error.emit("欄位錯誤", "請輸入合理的身高 (50-200 cm)")
+                    return False
+            
+            if weight and weight.strip():
+                weight_val = float(weight)
+                if not (10 <= weight_val <= 300):
+                    self.validation_error.emit("欄位錯誤", "請輸入合理的體重 (10-300 kg)")
+                    return False
+            
+            height = height_val if height_val is not None else ""
+            weight = weight_val if weight_val is not None else ""
+        return True
+        
     # ---------- 即時狀態同步 (View → VM) ----------
     def set_subject_id(self, text: str):
         self.current_subject_id = (text or "").strip()
@@ -65,6 +86,11 @@ class PersonalViewModel(QObject):
         subject_id = data.get("研究編號", "").strip()
         trial_id = data.get("收案序號", "").strip()
         session_date = data.get("收案日期", "").strip()
+        height = data.get("身高", "")
+        weight = data.get("體重", "")
+
+        if not self._validate_height_weight(height, weight):
+            return
 
         if not subject_id:
             self.validation_error.emit("欄位未填", "請輸入「研究編號」!")
