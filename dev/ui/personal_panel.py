@@ -101,8 +101,8 @@ class PersonalPanel(QFrame):
     def _request_save(self):
         gender = self.gender_cb.currentText() if self.gender_cb.currentIndex() != 0 else ""
         self.viewmodel.save_data({
-            "編號":     self.id_edit.text().strip(),
-            "試次序號": self.trial_edit.text().strip(),
+            "研究編號":     self.id_edit.text().strip(),
+            "收案序號": self.trial_edit.text().strip(),
             "身高":     self.height_edit.text().strip(),
             "體重":     self.weight_edit.text().strip(),
             "性別":     gender,
@@ -114,14 +114,14 @@ class PersonalPanel(QFrame):
     def _on_duplicate_found(self, subject_id, trial_id, session_date):
         QMessageBox.warning(
             self, "資料重複",
-            f"編號 {subject_id} 與試次序號 {trial_id} 在 {session_date} 的資料已存在!"
+            f"研究編號 {subject_id} 與收案序號 {trial_id} 在 {session_date} 的資料已存在!"
         )
 
     def _on_validation_error(self, title, message):
         QMessageBox.warning(self, title, message)
-        if "編號" in message:
+        if "研究編號" in message:
             self.id_edit.setFocus()
-        elif "試次序號" in message:
+        elif "收案序號" in message:
             self.trial_edit.setFocus()
 
     def _on_save_succeeded(self, message):

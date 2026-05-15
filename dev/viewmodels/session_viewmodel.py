@@ -103,7 +103,7 @@ class SessionViewModel(QObject):
         sid = self.personal_vm.current_subject_id
         tid = self.personal_vm.current_trial_id
         if not sid or not tid:
-            self.error_occurred.emit("無法開始錄製", "請先填寫「編號」與「試次序號」!")
+            self.error_occurred.emit("無法開始錄製", "請先填寫「研究編號」與「收案序號」!")
             return
 
         filename = f"{sid}-{tid}.mp4"

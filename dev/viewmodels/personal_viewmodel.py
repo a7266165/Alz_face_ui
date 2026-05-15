@@ -5,7 +5,7 @@ from PyQt6.QtCore import QObject, pyqtSignal, QDate
 
 
 CSV_FILE = "personal_data.csv"
-CSV_HEADERS = ["編號", "試次序號", "身高", "體重", "性別", "出生日期", "收案日期", "年齡"]
+CSV_HEADERS = ["研究編號", "收案序號", "身高", "體重", "性別", "出生日期", "收案日期", "年齡"]
 
 
 class PersonalViewModel(QObject):
@@ -62,15 +62,15 @@ class PersonalViewModel(QObject):
             self.duplicate_found.emit(subject_id, trial_id, session_date)
 
     def save_data(self, data: dict):
-        subject_id = data.get("編號", "").strip()
-        trial_id = data.get("試次序號", "").strip()
+        subject_id = data.get("研究編號", "").strip()
+        trial_id = data.get("收案序號", "").strip()
         session_date = data.get("收案日期", "").strip()
 
         if not subject_id:
-            self.validation_error.emit("欄位未填", "請輸入「編號」!")
+            self.validation_error.emit("欄位未填", "請輸入「研究編號」!")
             return
         if not trial_id:
-            self.validation_error.emit("欄位未填", "請輸入「試次序號」!")
+            self.validation_error.emit("欄位未填", "請輸入「收案序號」!")
             return
 
         if self._find_record(subject_id, trial_id, session_date):
