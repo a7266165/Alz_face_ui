@@ -14,6 +14,7 @@ class NoWheelComboBox(QComboBox):
 class NoWheelSpinBox(QSpinBox):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setValue(1)
         self.setRange(1, 999)
         self.setSingleStep(1)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
