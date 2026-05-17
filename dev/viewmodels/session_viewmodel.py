@@ -1,6 +1,6 @@
 import os
 
-from PyQt6.QtCore import QObject, pyqtSignal, QTimer, QUrl
+from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QSoundEffect
 
 from utils.paths import resource_path
@@ -48,19 +48,25 @@ class SessionViewModel(QObject):
         self.led_vm.log_message.connect(self.log_message.emit)
 
         # 錄影狀態變化
-        self.camera_vm.recording_status_changed.connect(self._on_camera_recording_changed)
-        self.camera_vm.frame_limit_auto_stopped.connect(self._on_frame_limit_auto_stopped)
+        self.camera_vm.recording_status_changed.connect(
+            self._on_camera_recording_changed
+        )
+        self.camera_vm.frame_limit_auto_stopped.connect(
+            self._on_frame_limit_auto_stopped
+        )
 
     def _preload_audio_files(self):
         """在應用啟動時預加載所有語言的語音引導檔案"""
-        
+
         languages = [
-            self.language_vm.MANDARIN,    # "國語"
-            self.language_vm.TAIWANESE,   # "台語"
+            self.language_vm.MANDARIN,  # "國語"
+            self.language_vm.TAIWANESE,  # "台語"
         ]
-        
+
         for lang in languages:
-            audio_path = resource_path(os.path.join("assets", "audio", f"示範1_{lang}.mp3"))
+            audio_path = resource_path(
+                os.path.join("assets", "audio", f"示範1_{lang}.mp3")
+            )
             try:
                 if os.path.exists(audio_path):
                     voice_effect = QSoundEffect(self)
@@ -68,7 +74,9 @@ class SessionViewModel(QObject):
                     self._voice_effects[lang] = voice_effect
                     self.log_message.emit(f"[初始化] 已預加載 {lang} 聲音檔案")
                 else:
-                    self.log_message.emit(f"[警告] 找不到 {lang} 聲音檔案: {audio_path}")
+                    self.log_message.emit(
+                        f"[警告] 找不到 {lang} 聲音檔案: {audio_path}"
+                    )
             except Exception as e:
                 self.log_message.emit(f"[錯誤] 預加載 {lang} 失敗: {str(e)}")
 
@@ -103,7 +111,9 @@ class SessionViewModel(QObject):
         sid = self.personal_vm.current_subject_id
         tid = self.personal_vm.current_trial_id
         if not sid or not tid:
-            self.error_occurred.emit("無法開始錄製", "請先填寫「研究編號」與「收案序號」!")
+            self.error_occurred.emit(
+                "無法開始錄製", "請先填寫「研究編號」與「收案序號」!"
+            )
             return
 
         filename = f"{sid}-{tid}.mp4"
@@ -114,7 +124,9 @@ class SessionViewModel(QObject):
 
         # 提示幀數上限設定
         if self.camera_vm.max_frames > 0:
-            self.log_message.emit(f"[錄製] 本次幀數上限: {self.camera_vm.max_frames} 幀")
+            self.log_message.emit(
+                f"[錄製] 本次幀數上限: {self.camera_vm.max_frames} 幀"
+            )
 
         if lang in self._voice_effects:
             self._voice_effect = self._voice_effects[lang]
@@ -128,10 +140,7 @@ class SessionViewModel(QObject):
         self._schedule_step(self.VOICE_PROMPT_MS, self._step_flash_led)
         self._schedule_step(
             self.VOICE_PROMPT_MS + self.LED_PREROLL_MS,
-            lambda: (
-                self._step_begin_cycle_led(),
-                self._step_begin_record(filepath)
-            )
+            lambda: (self._step_begin_cycle_led(), self._step_begin_record(filepath)),
         )
 
     def _step_flash_led(self):
@@ -139,7 +148,7 @@ class SessionViewModel(QObject):
             return
         self.log_message.emit("[錄製] 觸發 LED 閃爍三次")
         self.led_vm.flash_three_times()
-    
+
     def _step_begin_cycle_led(self):
         if self._state != self.STATE_PREPARING:
             return

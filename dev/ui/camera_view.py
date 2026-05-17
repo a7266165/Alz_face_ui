@@ -1,19 +1,17 @@
-import os
-from datetime import datetime
-
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
-    QFileDialog,
     QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
-from PyQt6.QtCore import Qt
 
 from viewmodels import CameraViewModel, SessionViewModel
+
 
 # ============================================================
 # 攝影機預覽與錄製
@@ -96,7 +94,9 @@ class CameraView(QWidget):
         self.camera_vm.frame_limit_auto_stopped.connect(self._on_recording_auto_stopped)
 
         # SessionVM → View
-        self.session_vm.recording_state_changed.connect(self._on_recording_state_changed)
+        self.session_vm.recording_state_changed.connect(
+            self._on_recording_state_changed
+        )
         self.session_vm.error_occurred.connect(self._show_error)
 
         # View → VM
@@ -106,7 +106,9 @@ class CameraView(QWidget):
         self.btn_finish.clicked.connect(self.session_vm.finish)
 
     def _choose_directory(self):
-        dir_path = QFileDialog.getExistingDirectory(self, "選擇儲存資料夾", self.camera_vm.save_dir)
+        dir_path = QFileDialog.getExistingDirectory(
+            self, "選擇儲存資料夾", self.camera_vm.save_dir
+        )
         if dir_path:
             self.camera_vm.set_save_directory(dir_path)
 
@@ -119,16 +121,21 @@ class CameraView(QWidget):
             # self.frame_limit_input.setEnabled(True)
         elif state == SessionViewModel.STATE_PREPARING:
             self.btn_record.setText("準備中…(點擊取消)")
-            self.btn_record.setStyleSheet("background-color: #ffaa00; color: white; font-weight: bold;")
+            self.btn_record.setStyleSheet(
+                "background-color: #ffaa00; color: white; font-weight: bold;"
+            )
             self.time_label.setVisible(False)
             # self.frame_count_label.setVisible(False)
             # self.frame_limit_input.setEnabled(False)
         elif state == SessionViewModel.STATE_RECORDING:
             self.btn_record.setText("停止錄影")
-            self.btn_record.setStyleSheet("background-color: #ff4444; color: white; font-weight: bold;")
+            self.btn_record.setStyleSheet(
+                "background-color: #ff4444; color: white; font-weight: bold;"
+            )
             self.time_label.setVisible(True)
             # self.frame_count_label.setVisible(True)
             # self.frame_limit_input.setEnabled(False)
+
     # def _update_frame_count(self, current, max_frames):
     #     if max_frames > 0:
     #         self.frame_count_label.setText(f"已錄製 {current} / {max_frames} 幀")
@@ -136,14 +143,19 @@ class CameraView(QWidget):
     #         self.frame_count_label.setText(f"已錄製 {current} 幀")
 
     def _on_recording_auto_stopped(self):
-        QMessageBox.information(self, "錄製完成", f"已超過錄製時間上限 {self.camera_vm.max_frames / 30 / 60:.0f} 分鐘, 錄製自動停止.")
+        QMessageBox.information(
+            self,
+            "錄製完成",
+            f"已超過錄製時間上限 {self.camera_vm.max_frames / 30 / 60:.0f} 分鐘, 錄製自動停止.",
+        )
 
     def _show_error(self, title, message):
         QMessageBox.warning(self, title, message)
 
     def _update_preview(self, pixmap):
         scaled = pixmap.scaled(
-            self.preview_label.width(), self.preview_label.height(),
+            self.preview_label.width(),
+            self.preview_label.height(),
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )

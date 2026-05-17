@@ -1,5 +1,3 @@
-
-
 STYLE_SHEET = """
     QWidget { font-family: "微軟正黑體"; font-size: 16px; color: rgb(0, 0, 0); }
     QMainWindow, QScrollArea, SinglePageDashboard { background-color: rgb(248, 249, 250); border: none; }

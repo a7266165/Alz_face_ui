@@ -1,8 +1,9 @@
-import sys
 import os
+import sys
+
 
 def resource_path(relative_path):
-    if hasattr(sys, '_MEIPASS'):
+    if hasattr(sys, "_MEIPASS"):
         base_path = sys._MEIPASS
     else:
         base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))

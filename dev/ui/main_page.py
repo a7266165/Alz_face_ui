@@ -1,18 +1,18 @@
 from PyQt6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
     QApplication,
+    QHBoxLayout,
+    QVBoxLayout,
+    QWidget,
 )
 
+from ui import CameraView, LanguagePanel, LEDPanel, PersonalPanel
 from viewmodels import (
-    PersonalViewModel, 
-    LanguageViewModel, 
-    LEDViewModel, 
-    CameraViewModel, 
-    SessionViewModel
+    CameraViewModel,
+    LanguageViewModel,
+    LEDViewModel,
+    PersonalViewModel,
+    SessionViewModel,
 )
-from ui import PersonalPanel, LanguagePanel, LEDPanel, CameraView
 
 
 # ============================================================

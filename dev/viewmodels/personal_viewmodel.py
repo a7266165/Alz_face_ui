@@ -1,11 +1,20 @@
-import os
 import csv
+import os
 
-from PyQt6.QtCore import QObject, pyqtSignal, QDate
+from PyQt6.QtCore import QDate, QObject, pyqtSignal
 
 
 CSV_FILE = "personal_data.csv"
-CSV_HEADERS = ["研究編號", "收案序號", "身高", "體重", "性別", "出生日期", "收案日期", "年齡"]
+CSV_HEADERS = [
+    "研究編號",
+    "收案序號",
+    "身高",
+    "體重",
+    "性別",
+    "出生日期",
+    "收案日期",
+    "年齡",
+]
 
 
 class PersonalViewModel(QObject):
@@ -18,12 +27,12 @@ class PersonalViewModel(QObject):
     """
 
     # 對 View 的訊號
-    age_calculated   = pyqtSignal(str)
-    duplicate_found  = pyqtSignal(str, str, str)
+    age_calculated = pyqtSignal(str)
+    duplicate_found = pyqtSignal(str, str, str)
     validation_error = pyqtSignal(str, str)
-    save_succeeded   = pyqtSignal(str)
-    save_failed      = pyqtSignal(str)
-    fields_cleared   = pyqtSignal()   # 通知 View 重設 widget
+    save_succeeded = pyqtSignal(str)
+    save_failed = pyqtSignal(str)
+    fields_cleared = pyqtSignal()  # 通知 View 重設 widget
 
     def __init__(self, csv_file=CSV_FILE):
         super().__init__()
@@ -33,29 +42,33 @@ class PersonalViewModel(QObject):
         self.current_trial_id = "1"
 
         self._create_empty_csv()  # 確保 CSV 檔存在且有標頭
-        self.query_set = None  
+        self.query_set = None
 
     def _validate_height_weight(self, height: str, weight: str) -> bool:
         if height != "" or weight != "":
             height_val = None
             weight_val = None
-            
-            if (height and height.strip()):
+
+            if height and height.strip():
                 height_val = float(height)
                 if not (50 <= height_val <= 200):
-                    self.validation_error.emit("欄位錯誤", "請輸入合理的身高 (50-200 cm)")
+                    self.validation_error.emit(
+                        "欄位錯誤", "請輸入合理的身高 (50-200 cm)"
+                    )
                     return False
-            
+
             if weight and weight.strip():
                 weight_val = float(weight)
                 if not (10 <= weight_val <= 300):
-                    self.validation_error.emit("欄位錯誤", "請輸入合理的體重 (10-300 kg)")
+                    self.validation_error.emit(
+                        "欄位錯誤", "請輸入合理的體重 (10-300 kg)"
+                    )
                     return False
-            
+
             height = height_val if height_val is not None else ""
             weight = weight_val if weight_val is not None else ""
         return True
-        
+
     # ---------- 即時狀態同步 (View → VM) ----------
     def set_subject_id(self, text: str):
         self.current_subject_id = (text or "").strip()
@@ -69,7 +82,10 @@ class PersonalViewModel(QObject):
             self.age_calculated.emit("")
             return
         age = session_date.year() - birth_date.year()
-        if (session_date.month(), session_date.day()) < (birth_date.month(), birth_date.day()):
+        if (session_date.month(), session_date.day()) < (
+            birth_date.month(),
+            birth_date.day(),
+        ):
             age -= 1
         self.age_calculated.emit(str(age))
 
@@ -112,7 +128,7 @@ class PersonalViewModel(QObject):
                     writer.writeheader()
                 writer.writerow(row)
             self.save_succeeded.emit("資料已成功儲存!")
-            self.query_set.add((subject_id, trial_id, session_date))  
+            self.query_set.add((subject_id, trial_id, session_date))
         except Exception as e:
             self.save_failed.emit(f"無法寫入檔案:\n{e}")
 
@@ -145,7 +161,7 @@ class PersonalViewModel(QObject):
                     continue
                 key = (row.get("編號"), row.get("試次序號"), row.get("收案日期"))
                 self.query_set.add(key)
-        
+
     def _create_empty_csv(self):
         if not os.path.exists(self.csv_file):
             with open(self.csv_file, "w", encoding="utf-8-sig", newline="") as f:
