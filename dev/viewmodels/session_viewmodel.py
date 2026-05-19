@@ -18,7 +18,7 @@ class SessionViewModel(QObject):
 
     # 預估的各階段時長 (毫秒)
     VOICE_PROMPT_MS = 3000
-    LED_PREROLL_MS = 2000
+    LED_PREROLL_MS = 3000
 
     # 對 View 的訊號
     log_message = pyqtSignal(str)
@@ -84,10 +84,8 @@ class SessionViewModel(QObject):
     def toggle_recording(self):
         if self._state == self.STATE_IDLE:
             self._begin_preroll()
-        elif self._state == self.STATE_PREPARING:
+        elif self._state == self.STATE_PREPARING or self._state == self.STATE_RECORDING:
             self._cancel_preroll()
-        elif self._state == self.STATE_RECORDING:
-            self.camera_vm.stop_recording()
 
     def request_tutorial(self):
         lang = self.language_vm.selected_language
@@ -100,6 +98,10 @@ class SessionViewModel(QObject):
     def finish(self):
         self.log_message.emit("[流程] 收案完成,清空個人資料欄位")
         self.personal_vm.clear()
+        self.camera_vm.stop_recording()
+        self.led_vm.stop()
+        self._clear_timers()
+        self._set_state(self.STATE_IDLE)
 
     # ---------- 錄製前置流程 ----------
     def _begin_preroll(self):
@@ -163,6 +165,8 @@ class SessionViewModel(QObject):
 
     def _cancel_preroll(self):
         self.log_message.emit("[錄製] 已取消前置流程")
+        self.camera_vm.stop_recording()
+        self.led_vm.stop()
         self._clear_timers()
         self._set_state(self.STATE_IDLE)
 

@@ -166,7 +166,7 @@ class PersonalPanel(QFrame):
 
     def _reset_widgets(self):
         self.id_edit.clear()
-        self.trial_edit.clear()
+        self.trial_edit.setValue(1)
         self.height_edit.clear()
         self.weight_edit.clear()
         self.gender_cb.setCurrentIndex(0)
