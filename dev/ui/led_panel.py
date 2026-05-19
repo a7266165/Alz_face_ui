@@ -1,24 +1,25 @@
 import os
 from datetime import datetime
 
-from PyQt6.QtWidgets import (
-    QVBoxLayout,
-    QHBoxLayout,
-    QGridLayout,
-    QLabel,
-    QPushButton,
-    QFrame,
-    QTextEdit,
-    QMessageBox,
-    QDialog,
-)
 from PyQt6.QtCore import QUrl
 from PyQt6.QtMultimedia import QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
+from PyQt6.QtWidgets import (
+    QDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QTextEdit,
+    QVBoxLayout,
+)
 
+from ui.widget_helper import create_title
+from utils.paths import resource_path
 from viewmodels.led_viewmodel import LEDViewModel
 from viewmodels.session_viewmodel import SessionViewModel
-from ui.widget_helper import create_title
 
 
 # ============================================================
@@ -48,11 +49,17 @@ class LEDPanel(QFrame):
         layout.addLayout(state_row)
 
         grid = QGridLayout()
-        self.btn_tutorial = QPushButton("受試前講解");      self.btn_tutorial.setObjectName("PreTrialExplain")
-        self.btn_flash3 = QPushButton("示範LED閃爍三次");   self.btn_flash3.setObjectName("Flash3Times")
-        self.btn_loop = QPushButton("示範LED循環閃爍");     self.btn_loop.setObjectName("LoopFlash")
-        self.btn_stop = QPushButton("停止LED示範運作");     self.btn_stop.setObjectName("StopLED")
-        for i, btn in enumerate([self.btn_tutorial, self.btn_flash3, self.btn_loop, self.btn_stop]):
+        self.btn_tutorial = QPushButton("受試前講解")
+        self.btn_tutorial.setObjectName("PreTrialExplain")
+        self.btn_flash3 = QPushButton("示範LED閃爍三次")
+        self.btn_flash3.setObjectName("Flash3Times")
+        self.btn_loop = QPushButton("示範LED循環閃爍")
+        self.btn_loop.setObjectName("LoopFlash")
+        self.btn_stop = QPushButton("停止LED示範運作")
+        self.btn_stop.setObjectName("StopLED")
+        for i, btn in enumerate(
+            [self.btn_tutorial, self.btn_flash3, self.btn_loop, self.btn_stop]
+        ):
             grid.addWidget(btn, i // 2, i % 2)
         layout.addLayout(grid)
 
@@ -88,7 +95,7 @@ class LEDPanel(QFrame):
         player = QMediaPlayer(dlg)
         player.setVideoOutput(video_widget)
 
-        video_path = os.path.abspath(
+        video_path = resource_path(
             os.path.join("assets", "video", f"{language}_tutorial.mp4")
         )
         player.setSource(QUrl.fromLocalFile(video_path))

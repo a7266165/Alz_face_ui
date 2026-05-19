@@ -7,7 +7,6 @@ requires-python = ">=3.10"
 dependencies = [
     "opencv-python",
     "PyQt6",
-    "pyrealsense2",
     "pyserial",
     "pandas",
     "matplotlib",
@@ -16,3 +15,16 @@ dependencies = [
     "mediapipe",
     "pyinstaller",
 ]
+
+
+[tool.ruff]
+line-length = 88
+src = [".", "dev"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dev"]
+lines-between-types = 0
+lines-after-imports = 2

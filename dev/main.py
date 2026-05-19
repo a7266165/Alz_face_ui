@@ -2,19 +2,18 @@ import sys
 
 from PyQt6.QtWidgets import QApplication, QScrollArea
 
-from ui import SinglePageDashboard, STYLE_SHEET
+from ui import STYLE_SHEET, SinglePageDashboard
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setStyleSheet(STYLE_SHEET)
-    
+
     scroll = QScrollArea()
     dashboard = SinglePageDashboard()
     scroll.setWidget(dashboard)
     scroll.setWidgetResizable(True)
-    scroll.setMinimumSize(1400, 800) 
+    scroll.setMinimumSize(1400, 800)
     scroll.setWindowTitle("人臉收案系統")
 
     scroll.show()

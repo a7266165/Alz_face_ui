@@ -1,15 +1,19 @@
 import os
 import time
+
 import cv2
-import numpy as np
 import mediapipe as mp
+import numpy as np
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 
+from utils.paths import resource_path
+
 
 class FpsCalculator(QObject):
     fps_ready = pyqtSignal(str)
+
     def __init__(self, interval=1.0):
         super().__init__()
         self.interval, self.start_time, self.frame_count = interval, time.time(), 0
@@ -18,29 +22,34 @@ class FpsCalculator(QObject):
         self.frame_count += 1
         curr_time = time.time()
         if (curr_time - self.start_time) >= self.interval:
-            self.fps_ready.emit(f"FPS: {self.frame_count / (curr_time - self.start_time):.1f}")
+            self.fps_ready.emit(
+                f"FPS: {self.frame_count / (curr_time - self.start_time):.1f}"
+            )
             self.start_time, self.frame_count = curr_time, 0
+
 
 class FaceDetector:
     def __init__(self, backend="mediapipe"):
         self.backend = backend
         if backend == "haar":
             self.face_cascade = cv2.CascadeClassifier(
-                os.path.join(cv2.data.haarcascades, 'haarcascade_frontalface_default.xml')
+                os.path.join(
+                    cv2.data.haarcascades, "haarcascade_frontalface_default.xml"
+                )
             )
             self._current_face_detect = self._haar_detect
         elif backend == "mediapipe":
             base_options = python.BaseOptions(
-                model_asset_path=os.path.join(
-                    os.path.dirname(__file__), "..", "..", "models", "blaze_face_short_range.tflite"
-                )
+                model_asset_path=resource_path("models/blaze_face_short_range.tflite")
             )
             options = vision.FaceDetectorOptions(
                 base_options=base_options,
                 running_mode=vision.RunningMode.IMAGE,
-                min_detection_confidence=0.5
+                min_detection_confidence=0.5,
             )
-            self.mediapipe_facedetector = vision.FaceDetector.create_from_options(options)
+            self.mediapipe_facedetector = vision.FaceDetector.create_from_options(
+                options
+            )
             self._current_face_detect = self._mediapipe_detect
         else:
             raise ValueError(f"Unsupported face detection backend: {backend}")
@@ -85,7 +94,7 @@ class FaceDetector:
         """釋放資源，建議在程式結束前呼叫"""
         if self.backend == "mediapipe" and self.mediapipe_facedetector is not None:
             self.mediapipe_facedetector.close()
-        
+
 
 class VideoRecorder(QObject):
     """獨立的錄影類別
@@ -107,7 +116,7 @@ class VideoRecorder(QObject):
 
     @pyqtSlot(str, int, int, int)
     def start_recording(self, filepath, width, height, max_frames):
-        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         self.writer = cv2.VideoWriter(filepath, fourcc, 30.0, (width, height))
         self.is_recording = True
         self.max_frames = max(0, int(max_frames))
@@ -135,8 +144,10 @@ class VideoRecorder(QObject):
             self.writer.release()
             self.writer = None
 
+
 class CameraWorker(QObject):
     """純粹的相機擷取類別"""
+
     frame_ready = pyqtSignal(np.ndarray)
     processed_frame_ready = pyqtSignal(np.ndarray)
     finished = pyqtSignal()
@@ -162,7 +173,7 @@ class CameraWorker(QObject):
     def run(self):
         self.running = True
         cap = cv2.VideoCapture(self.src, cv2.CAP_DSHOW)
-        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
 
@@ -190,9 +201,13 @@ class CameraWorker(QObject):
                 self._cached_faces = self.face_detector.detect_faces(frame)
 
             if self._cached_faces is not None:
-                for (x, y, fw, fh) in self._cached_faces:
+                for x, y, fw, fh in self._cached_faces:
                     face_cx, face_cy = x + fw // 2, y + fh // 2
-                    box_color = (0, 0, 255) if abs(face_cx - cx) < 40 and abs(face_cy - cy) < 40 else (255, 0, 0)
+                    box_color = (
+                        (0, 0, 255)
+                        if abs(face_cx - cx) < 40 and abs(face_cy - cy) < 40
+                        else (255, 0, 0)
+                    )
                     cv2.rectangle(frame, (x, y), (x + fw, y + fh), box_color, 2)
         return frame
 

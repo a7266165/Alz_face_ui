@@ -1,19 +1,21 @@
 from PyQt6.QtWidgets import (
-    QVBoxLayout,
+    QFrame,
     QHBoxLayout,
     QPushButton,
-    QFrame,
+    QVBoxLayout,
 )
 
-from viewmodels import LanguageViewModel
 from ui.widget_helper import create_title
+from viewmodels import LanguageViewModel
 
 
 # ============================================================
 # 語音語言服務選擇
 # ============================================================
 class LanguagePanel(QFrame):
-    SELECTED_QSS = "background-color: rgb(30, 144, 255); color: white; border: 2px solid black;"
+    SELECTED_QSS = (
+        "background-color: rgb(30, 144, 255); color: white; border: 2px solid black;"
+    )
 
     def __init__(self, viewmodel: LanguageViewModel):
         super().__init__()
@@ -29,8 +31,10 @@ class LanguagePanel(QFrame):
         layout.addWidget(lang_title)
 
         btn_layout = QHBoxLayout()
-        self.btn_mandarin = QPushButton("國語");   self.btn_mandarin.setObjectName("MadarinBtn")
-        self.btn_taiwanese = QPushButton("台語");  self.btn_taiwanese.setObjectName("TaiwaneseBtn")
+        self.btn_mandarin = QPushButton("國語")
+        self.btn_mandarin.setObjectName("MadarinBtn")
+        self.btn_taiwanese = QPushButton("台語")
+        self.btn_taiwanese.setObjectName("TaiwaneseBtn")
         btn_layout.addWidget(self.btn_mandarin)
         btn_layout.addWidget(self.btn_taiwanese)
         layout.addLayout(btn_layout)

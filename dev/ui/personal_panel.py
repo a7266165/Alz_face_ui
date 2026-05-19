@@ -1,18 +1,22 @@
+from PyQt6.QtCore import QDate
 from PyQt6.QtWidgets import (
-    QVBoxLayout,
+    QFrame,
     QGridLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
-    QFrame,
     QMessageBox,
+    QPushButton,
+    QVBoxLayout,
 )
-from PyQt6.QtCore import QDate
 
-from ui.custom_widgets import NoWheelComboBox, NoWheelDateEdit, HoverLabel
-from viewmodels.personal_viewmodel import PersonalViewModel
+from ui.custom_widgets import (
+    HoverLabel,
+    NoWheelComboBox,
+    NoWheelDateEdit,
+    NoWheelSpinBox,
+)
 from ui.widget_helper import create_title
-
+from viewmodels.personal_viewmodel import PersonalViewModel
 
 
 # ============================================================
@@ -34,15 +38,32 @@ class PersonalPanel(QFrame):
 
         grid = QGridLayout()
 
-        self.id_edit = QLineEdit();      self.id_edit.setObjectName("ID")
-        self.trial_edit = QLineEdit();   self.trial_edit.setObjectName("TrialID")
-        self.height_edit = QLineEdit();  self.height_edit.setObjectName("Height")
-        self.weight_edit = QLineEdit();  self.weight_edit.setObjectName("Weight")
+        self.id_edit = QLineEdit()
+        self.id_edit.setObjectName("ID")
+        self.trial_edit = NoWheelSpinBox()
+        self.trial_edit.setObjectName("TrialID")
+        self.height_edit = QLineEdit()
+        self.height_edit.setObjectName("Height")
+        self.weight_edit = QLineEdit()
+        self.weight_edit.setObjectName("Weight")
 
-        grid.addWidget(HoverLabel("研究編號 :", "受試者的唯一識別碼，由醫院方自行定義"), 0, 0);     grid.addWidget(self.id_edit, 0, 1)
-        grid.addWidget(HoverLabel("試次序號 :", "當前受試者於今日收案的累計次數順序。\n(當天第幾次收案。例如：當天第二次測驗，序號即為 2。)"), 0, 2); grid.addWidget(self.trial_edit, 0, 3)
-        grid.addWidget(QLabel("身高 :"), 1, 0);     grid.addWidget(self.height_edit, 1, 1)
-        grid.addWidget(QLabel("體重 :"), 1, 2);     grid.addWidget(self.weight_edit, 1, 3)
+        grid.addWidget(
+            HoverLabel("研究編號 :", "受試者的唯一識別碼，由醫院方自行定義"), 0, 0
+        )
+        grid.addWidget(self.id_edit, 0, 1)
+        grid.addWidget(
+            HoverLabel(
+                "收案序號 :",
+                "受試者在當天第幾次收案\n(當天第幾次收案。例如：當天第二次收案，序號即為 2。)",
+            ),
+            0,
+            2,
+        )
+        grid.addWidget(self.trial_edit, 0, 3)
+        grid.addWidget(QLabel("身高 :"), 1, 0)
+        grid.addWidget(self.height_edit, 1, 1)
+        grid.addWidget(QLabel("體重 :"), 1, 2)
+        grid.addWidget(self.weight_edit, 1, 3)
 
         self.gender_cb = NoWheelComboBox()
         self.gender_cb.addItems(["請選擇", "男", "女"])
@@ -67,10 +88,14 @@ class PersonalPanel(QFrame):
         self.save_btn = QPushButton("儲存資料")
         self.save_btn.setObjectName("SavePersonalData")
 
-        grid.addWidget(QLabel("性別 :"), 2, 0);     grid.addWidget(self.gender_cb, 2, 1)
-        grid.addWidget(QLabel("出生日期 :"), 2, 2); grid.addWidget(self.birth_dt, 2, 3)
-        grid.addWidget(QLabel("收案日期 :"), 3, 0); grid.addWidget(self.session_dt, 3, 1)
-        grid.addWidget(QLabel("年齡 :"), 3, 2);     grid.addWidget(self.age_edit, 3, 3)
+        grid.addWidget(QLabel("性別 :"), 2, 0)
+        grid.addWidget(self.gender_cb, 2, 1)
+        grid.addWidget(QLabel("出生日期 :"), 2, 2)
+        grid.addWidget(self.birth_dt, 2, 3)
+        grid.addWidget(QLabel("收案日期 :"), 3, 0)
+        grid.addWidget(self.session_dt, 3, 1)
+        grid.addWidget(QLabel("年齡 :"), 3, 2)
+        grid.addWidget(self.age_edit, 3, 3)
         grid.addWidget(self.save_btn, 4, 0, 1, 4)
 
         layout.addLayout(grid)
@@ -96,32 +121,41 @@ class PersonalPanel(QFrame):
         self.viewmodel.calculate_age(self.birth_dt.date(), self.session_dt.date())
 
     def _request_duplicate_check(self):
-        self.viewmodel.check_duplicate(self.id_edit.text(), self.trial_edit.text(), self.session_dt.date().toString("yyyy-MM-dd"))
+        self.viewmodel.check_duplicate(
+            self.id_edit.text(),
+            self.trial_edit.text(),
+            self.session_dt.date().toString("yyyy-MM-dd"),
+        )
 
     def _request_save(self):
-        gender = self.gender_cb.currentText() if self.gender_cb.currentIndex() != 0 else ""
-        self.viewmodel.save_data({
-            "編號":     self.id_edit.text().strip(),
-            "試次序號": self.trial_edit.text().strip(),
-            "身高":     self.height_edit.text().strip(),
-            "體重":     self.weight_edit.text().strip(),
-            "性別":     gender,
-            "出生日期": self.birth_dt.date().toString("yyyy-MM-dd"),
-            "收案日期": self.session_dt.date().toString("yyyy-MM-dd"),
-            "年齡":     self.age_edit.text(),
-        })
+        gender = (
+            self.gender_cb.currentText() if self.gender_cb.currentIndex() != 0 else ""
+        )
+        self.viewmodel.save_data(
+            {
+                "研究編號": self.id_edit.text().strip(),
+                "收案序號": self.trial_edit.text().strip(),
+                "身高": self.height_edit.text().strip(),
+                "體重": self.weight_edit.text().strip(),
+                "性別": gender,
+                "出生日期": self.birth_dt.date().toString("yyyy-MM-dd"),
+                "收案日期": self.session_dt.date().toString("yyyy-MM-dd"),
+                "年齡": self.age_edit.text(),
+            }
+        )
 
     def _on_duplicate_found(self, subject_id, trial_id, session_date):
         QMessageBox.warning(
-            self, "資料重複",
-            f"編號 {subject_id} 與試次序號 {trial_id} 在 {session_date} 的資料已存在!"
+            self,
+            "資料重複",
+            f"研究編號 {subject_id} 與收案序號 {trial_id} 在 {session_date} 的資料已存在!",
         )
 
     def _on_validation_error(self, title, message):
         QMessageBox.warning(self, title, message)
-        if "編號" in message:
+        if "研究編號" in message:
             self.id_edit.setFocus()
-        elif "試次序號" in message:
+        elif "收案序號" in message:
             self.trial_edit.setFocus()
 
     def _on_save_succeeded(self, message):
