@@ -1,9 +1,10 @@
 import os
-import time
+
 import cv2
-from PyQt6.QtCore import QObject, pyqtSignal, QThread, QTimer
+from PyQt6.QtCore import QObject, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage, QPixmap
-from devices.camera import CameraWorker, VideoRecorder, FpsCalculator
+
+from devices.camera import CameraWorker, FpsCalculator, VideoRecorder
 
 
 class CameraViewModel(QObject):
@@ -37,7 +38,7 @@ class CameraViewModel(QObject):
 
         self.save_dir = os.getcwd()
         self.is_recording = False
-        self.max_frames = 30 * 60 * 3 # 預設 3 小時上限 (30fps * 60s * 3m)
+        self.max_frames = 30 * 60 * 3  # 預設 3 小時上限 (30fps * 60s * 3m)
         self._started = False
 
         self.record_timer = QTimer()
@@ -147,6 +148,8 @@ class CameraViewModel(QObject):
     def _convert_to_pixmap(self, frame):
         rgb_image = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w, ch = rgb_image.shape
-        self.frame_update.emit(QPixmap.fromImage(
-            QImage(rgb_image.data, w, h, ch * w, QImage.Format.Format_RGB888)
-        ))
+        self.frame_update.emit(
+            QPixmap.fromImage(
+                QImage(rgb_image.data, w, h, ch * w, QImage.Format.Format_RGB888)
+            )
+        )

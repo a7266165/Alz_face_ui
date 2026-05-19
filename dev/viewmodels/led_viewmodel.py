@@ -1,4 +1,4 @@
-from PyQt6.QtCore import QObject, pyqtSignal, QTimer
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from devices.led import LEDController
 
@@ -15,9 +15,9 @@ class LEDViewModel(QObject):
     FLASH_DURATION_MS = 2000
     CYCLE_DURATION_MS = 4500
 
-    status_changed = pyqtSignal(str)         # LED 目前狀態文字
-    log_message = pyqtSignal(str)            # 寫入測試紀錄
-    tutorial_requested = pyqtSignal(str)     # 受試者講解請求 (帶語言)
+    status_changed = pyqtSignal(str)  # LED 目前狀態文字
+    log_message = pyqtSignal(str)  # 寫入測試紀錄
+    tutorial_requested = pyqtSignal(str)  # 受試者講解請求 (帶語言)
 
     def __init__(self):
         super().__init__()
