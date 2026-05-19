@@ -135,7 +135,7 @@ class PersonalViewModel(QObject):
     def clear(self):
         """清空所有狀態並通知 View 重設 widget"""
         self.current_subject_id = ""
-        self.current_trial_id = ""
+        self.current_trial_id = "1"
         self.fields_cleared.emit()
 
     # ---------- 內部 ----------
