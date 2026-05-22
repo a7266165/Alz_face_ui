@@ -1,7 +1,7 @@
 import os
 
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
-from PyQt6.QtMultimedia import QSoundEffect
+from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 from utils.paths import resource_path
 
@@ -65,11 +65,13 @@ class SessionViewModel(QObject):
 
         for lang in languages:
             audio_path = resource_path(
-                os.path.join("assets", "audio", f"示範1_{lang}.mp3")
+                os.path.join("assets", "audio", f"開始錄影_{lang}.mp3")
             )
             try:
                 if os.path.exists(audio_path):
-                    voice_effect = QSoundEffect(self)
+                    voice_effect = QMediaPlayer(self)
+                    audio_output = QAudioOutput(self)
+                    voice_effect.setAudioOutput(audio_output)
                     voice_effect.setSource(QUrl.fromLocalFile(audio_path))
                     self._voice_effects[lang] = voice_effect
                     self.log_message.emit(f"[初始化] 已預加載 {lang} 聲音檔案")
@@ -132,7 +134,9 @@ class SessionViewModel(QObject):
 
         if lang in self._voice_effects:
             self._voice_effect = self._voice_effects[lang]
+            self._voice_effect.setPosition(0)
             self._voice_effect.play()
+            
         else:
             self.error_occurred.emit("聲音檔案錯誤", f"找不到 {lang} 的聲音檔案")
             self._cancel_preroll()
