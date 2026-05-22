@@ -2,7 +2,7 @@ import os
 from datetime import datetime
 
 from PyQt6.QtCore import QUrl
-from PyQt6.QtMultimedia import QMediaPlayer
+from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 from PyQt6.QtWidgets import (
     QDialog,
@@ -93,6 +93,8 @@ class LEDPanel(QFrame):
 
         video_widget = QVideoWidget()
         player = QMediaPlayer(dlg)
+        audio_output = QAudioOutput(dlg)
+        player.setAudioOutput(audio_output)
         player.setVideoOutput(video_widget)
 
         video_path = resource_path(
@@ -103,10 +105,17 @@ class LEDPanel(QFrame):
 
         btn_layout = QHBoxLayout()
         btn_close = QPushButton("關閉")
-        btn_close.clicked.connect(dlg.accept)
+        
+        def close_dialog():
+            player.stop()          # 先停止播放
+            audio_output.deleteLater()  # 排程釋放音訊
+            dlg.accept()           # 再關閉視窗
+
+        btn_close.clicked.connect(close_dialog)
         btn_layout.addStretch()
         btn_layout.addWidget(btn_close)
         vbox.addLayout(btn_layout)
+
 
         player.play()
         dlg.finished.connect(player.stop)
