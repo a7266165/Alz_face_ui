@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui.widget_helper import create_title
+from ui.custom_widgets import TutorialDialog
 from utils.paths import resource_path
 from viewmodels.led_viewmodel import LEDViewModel
 from viewmodels.session_viewmodel import SessionViewModel
@@ -86,40 +87,8 @@ class LEDPanel(QFrame):
         self.log_edit.append(f"[{timestamp}] {message}")
 
     def _show_tutorial_dialog(self, language):
-        dlg = QDialog(self)
-        dlg.setWindowTitle(f"受試者講解 ({language})")
-        dlg.setMinimumSize(640, 480)
-        vbox = QVBoxLayout(dlg)
-
-        video_widget = QVideoWidget()
-        player = QMediaPlayer(dlg)
-        audio_output = QAudioOutput(dlg)
-        player.setAudioOutput(audio_output)
-        player.setVideoOutput(video_widget)
-
-        video_path = resource_path(
-            os.path.join("assets", "video", f"{language}_tutorial.mp4")
-        )
-        player.setSource(QUrl.fromLocalFile(video_path))
-        vbox.addWidget(video_widget, stretch=1)
-
-        btn_layout = QHBoxLayout()
-        btn_close = QPushButton("關閉")
+        dlg = TutorialDialog(language, self)
+        dlg.start()
         
-        def close_dialog():
-            player.stop()          # 先停止播放
-            audio_output.deleteLater()  # 排程釋放音訊
-            dlg.accept()           # 再關閉視窗
-
-        btn_close.clicked.connect(close_dialog)
-        btn_layout.addStretch()
-        btn_layout.addWidget(btn_close)
-        vbox.addLayout(btn_layout)
-
-
-        player.play()
-        dlg.finished.connect(player.stop)
-        dlg.exec()
-
     def _show_error(self, title, message):
         QMessageBox.warning(self, title, message)
