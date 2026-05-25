@@ -5,8 +5,8 @@ from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
 
 from utils.paths import resource_path
 
-class BeepPlayer(QObject):
 
+class BeepPlayer(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._player = None
@@ -28,6 +28,7 @@ class BeepPlayer(QObject):
 
     def is_loaded(self):
         return self._player is not None
+
 
 class SessionViewModel(QObject):
     """整個收案流程的協調者 (Orchestrator):
@@ -160,20 +161,20 @@ class SessionViewModel(QObject):
             self._voice_effect = self._voice_effects[lang]
             self._voice_effect.setPosition(0)
             self._voice_effect.play()
-            
+
         else:
             self.error_occurred.emit("聲音檔案錯誤", f"找不到 {lang} 的聲音檔案")
             self._cancel_preroll()
             return
         self.log_message.emit(f"[錄製] 播放 {lang} 語音引導 ...")
 
-        base = self.VOICE_PROMPT_MS
-
-        self._schedule_step(base, lambda: self._step_flash_led())
-        self._schedule_step(base, lambda: self._beep_player.play())
+        self._schedule_step(
+            self.VOICE_PROMPT_MS,
+            lambda: (self._step_flash_led(), self._beep_player.play()),
+        )
 
         self._schedule_step(
-            base + self.LED_PREROLL_MS,
+            self.VOICE_PROMPT_MS + self.LED_PREROLL_MS,
             lambda: (self._step_begin_cycle_led(), self._step_begin_record(filepath)),
         )
 
