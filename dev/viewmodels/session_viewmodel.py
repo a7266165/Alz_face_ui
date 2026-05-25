@@ -6,6 +6,30 @@ from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
 from utils.paths import resource_path
 
 
+class BeepPlayer(QObject):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._player = None
+        self._load_effect()
+
+    def _load_effect(self):
+        beep_path = resource_path(os.path.join("assets", "audio", "beep_mix.mp3"))
+        if os.path.exists(beep_path):
+            self._player = QMediaPlayer(self)
+            audio_output = QAudioOutput(self)
+            audio_output.setVolume(0.5)
+            self._player.setAudioOutput(audio_output)
+            self._player.setSource(QUrl.fromLocalFile(beep_path))
+
+    def play(self):
+        if self._player:
+            self._player.setPosition(0)
+            self._player.play()
+
+    def is_loaded(self):
+        return self._player is not None
+
+
 class SessionViewModel(QObject):
     """整個收案流程的協調者 (Orchestrator):
 
@@ -18,7 +42,7 @@ class SessionViewModel(QObject):
 
     # 預估的各階段時長 (毫秒)
     VOICE_PROMPT_MS = 3000
-    LED_PREROLL_MS = 3000
+    LED_PREROLL_MS = 4000
 
     # 對 View 的訊號
     log_message = pyqtSignal(str)
@@ -42,6 +66,7 @@ class SessionViewModel(QObject):
         self._preroll_timers = []
 
         self._voice_effects = {}
+        self._beep_player = BeepPlayer(self)
         self._preload_audio_files()
 
         # 子 VM 的 log 統一轉到 session log
@@ -136,14 +161,18 @@ class SessionViewModel(QObject):
             self._voice_effect = self._voice_effects[lang]
             self._voice_effect.setPosition(0)
             self._voice_effect.play()
-            
+
         else:
             self.error_occurred.emit("聲音檔案錯誤", f"找不到 {lang} 的聲音檔案")
             self._cancel_preroll()
             return
         self.log_message.emit(f"[錄製] 播放 {lang} 語音引導 ...")
 
-        self._schedule_step(self.VOICE_PROMPT_MS, self._step_flash_led)
+        self._schedule_step(
+            self.VOICE_PROMPT_MS,
+            lambda: (self._step_flash_led(), self._beep_player.play()),
+        )
+
         self._schedule_step(
             self.VOICE_PROMPT_MS + self.LED_PREROLL_MS,
             lambda: (self._step_begin_cycle_led(), self._step_begin_record(filepath)),
