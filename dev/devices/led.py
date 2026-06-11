@@ -46,22 +46,3 @@ class LEDController:
         if self.ser and self.ser.is_open:
             print("Close serial port")
             self.ser.close()
-
-
-if __name__ == "__main__":
-    controller = LEDController()
-    try:
-        while True:
-            command = input("Enter command: ")
-            if command == "1" or command == "flash_white_light_3_times":
-                controller.flash_led_3_times()
-            elif command == "2" or command == "LED_cycle_3_times":
-                controller.cycle_flash()
-            elif command == "c":  # Stop
-                controller.stop_led()
-            elif command == "exit":
-                break
-            else:
-                print("Invalid command. Please enter '1', '2', 'c' or 'exit'.")
-    finally:
-        controller.close()

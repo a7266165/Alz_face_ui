@@ -1,4 +1,3 @@
-import os
 import time
 
 import cv2
@@ -29,30 +28,16 @@ class FpsCalculator(QObject):
 
 
 class FaceDetector:
-    def __init__(self, backend="mediapipe"):
-        self.backend = backend
-        if backend == "haar":
-            self.face_cascade = cv2.CascadeClassifier(
-                os.path.join(
-                    cv2.data.haarcascades, "haarcascade_frontalface_default.xml"
-                )
-            )
-            self._current_face_detect = self._haar_detect
-        elif backend == "mediapipe":
-            base_options = python.BaseOptions(
-                model_asset_path=resource_path("models/blaze_face_short_range.tflite")
-            )
-            options = vision.FaceDetectorOptions(
-                base_options=base_options,
-                running_mode=vision.RunningMode.IMAGE,
-                min_detection_confidence=0.5,
-            )
-            self.mediapipe_facedetector = vision.FaceDetector.create_from_options(
-                options
-            )
-            self._current_face_detect = self._mediapipe_detect
-        else:
-            raise ValueError(f"Unsupported face detection backend: {backend}")
+    def __init__(self):
+        base_options = python.BaseOptions(
+            model_asset_path=resource_path("models/blaze_face_short_range.tflite")
+        )
+        options = vision.FaceDetectorOptions(
+            base_options=base_options,
+            running_mode=vision.RunningMode.IMAGE,
+            min_detection_confidence=0.5,
+        )
+        self.mediapipe_facedetector = vision.FaceDetector.create_from_options(options)
 
     def _mediapipe_detect(self, frame):
         if self.mediapipe_facedetector is None:
@@ -79,20 +64,12 @@ class FaceDetector:
 
         return faces if len(faces) > 0 else None
 
-    def _haar_detect(self, frame):
-        if self.face_cascade.empty():
-            return None
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = self.face_cascade.detectMultiScale(gray, 1.03, 7, minSize=(100, 100))
-        # detectMultiScale 回傳 numpy array，統一轉成 list of tuple
-        return [tuple(f) for f in faces] if len(faces) > 0 else None
-
     def detect_faces(self, frame):
-        return self._current_face_detect(frame)
+        return self._mediapipe_detect(frame)
 
     def close(self):
-        """釋放資源，建議在程式結束前呼叫"""
-        if self.backend == "mediapipe" and self.mediapipe_facedetector is not None:
+        """釋放 mediapipe 偵測器資源,建議在程式結束前呼叫。"""
+        if self.mediapipe_facedetector is not None:
             self.mediapipe_facedetector.close()
 
 
