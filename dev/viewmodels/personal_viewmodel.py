@@ -44,30 +44,22 @@ class PersonalViewModel(QObject):
         self._create_empty_csv()  # 確保 CSV 檔存在且有標頭
         self.query_set = None
 
-    def _validate_height_weight(self, height: str, weight: str) -> bool:
-        if height != "" or weight != "":
-            height_val = None
-            weight_val = None
-
-            if height and height.strip():
-                height_val = float(height)
-                if not (50 <= height_val <= 200):
-                    self.validation_error.emit(
-                        "欄位錯誤", "請輸入合理的身高 (50-200 cm)"
-                    )
-                    return False
-
-            if weight and weight.strip():
-                weight_val = float(weight)
-                if not (10 <= weight_val <= 300):
-                    self.validation_error.emit(
-                        "欄位錯誤", "請輸入合理的體重 (10-300 kg)"
-                    )
-                    return False
-
-            height = height_val if height_val is not None else ""
-            weight = weight_val if weight_val is not None else ""
+    def _validate_range(
+        self, value: str, low: float, high: float, label: str, unit: str
+    ) -> bool:
+        """單欄數值範圍驗證;空字串視為未填、直接通過。超出範圍則 emit 錯誤並回 False。"""
+        if value and value.strip():
+            if not (low <= float(value) <= high):
+                self.validation_error.emit(
+                    "欄位錯誤", f"請輸入合理的{label} ({low:g}-{high:g} {unit})"
+                )
+                return False
         return True
+
+    def _validate_height_weight(self, height: str, weight: str) -> bool:
+        return self._validate_range(
+            height, 50, 200, "身高", "cm"
+        ) and self._validate_range(weight, 10, 300, "體重", "kg")
 
     # ---------- 即時狀態同步 (View → VM) ----------
     def set_subject_id(self, text: str):
@@ -159,7 +151,11 @@ class PersonalViewModel(QObject):
             for row in reader:
                 if row is None:
                     continue
-                key = (row.get("編號"), row.get("試次序號"), row.get("收案日期"))
+                key = (
+                    row.get("研究編號"),
+                    row.get("收案序號"),
+                    row.get("收案日期"),
+                )
                 self.query_set.add(key)
 
     def _create_empty_csv(self):
