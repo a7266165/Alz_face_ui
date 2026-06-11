@@ -106,7 +106,7 @@ class SessionViewModel(QObject):
     def toggle_recording(self):
         if self._state == self.STATE_IDLE:
             self._begin_preroll()
-        elif self._state == self.STATE_PREPARING or self._state == self.STATE_RECORDING:
+        else:
             self._cancel_preroll()
 
     def request_tutorial(self):
@@ -120,10 +120,7 @@ class SessionViewModel(QObject):
     def finish(self):
         self.log_message.emit("[流程] 收案完成,清空個人資料欄位")
         self.personal_vm.clear()
-        self.camera_vm.stop_recording()
-        self.led_vm.stop()
-        self._clear_timers()
-        self._set_state(self.STATE_IDLE)
+        self._reset_to_idle()
 
     # ---------- 錄製前置流程 ----------
     def _begin_preroll(self):
@@ -147,6 +144,10 @@ class SessionViewModel(QObject):
             )
             return
 
+        if lang not in self._voice_effects:
+            self.error_occurred.emit("聲音檔案錯誤", f"找不到 {lang} 的聲音檔案")
+            return
+
         filename = f"{sid}-{tid}.mp4"
         filepath = os.path.join(self.camera_vm.save_dir, filename)
 
@@ -159,12 +160,7 @@ class SessionViewModel(QObject):
                 f"[錄製] 本次幀數上限: {self.camera_vm.max_frames} 幀"
             )
 
-        if lang in self._voice_effects:
-            self._voice_effects[lang].play()
-        else:
-            self.error_occurred.emit("聲音檔案錯誤", f"找不到 {lang} 的聲音檔案")
-            self._cancel_preroll()
-            return
+        self._voice_effects[lang].play()
         self.log_message.emit(f"[錄製] 播放 {lang} 語音引導 ...")
 
         self._schedule_step(
@@ -197,6 +193,10 @@ class SessionViewModel(QObject):
 
     def _cancel_preroll(self):
         self.log_message.emit("[錄製] 已取消前置流程")
+        self._reset_to_idle()
+
+    def _reset_to_idle(self):
+        """停止錄影/LED、清計時器、回 IDLE:所有結束路徑共用的四步收尾"""
         self.camera_vm.stop_recording()
         self.led_vm.stop()
         self._clear_timers()
@@ -227,7 +227,7 @@ class SessionViewModel(QObject):
 
     def _on_recording_failed(self, message):
         self.error_occurred.emit("錄影失敗", message)
-        self._cancel_preroll()
+        self._reset_to_idle()
 
     def _on_frame_limit_auto_stopped(self):
         self.log_message.emit(
