@@ -23,6 +23,8 @@ class CameraViewModel(QObject):
     record_time_updated = pyqtSignal(str)
     frame_count_updated = pyqtSignal(int, int)
     frame_limit_auto_stopped = pyqtSignal()
+    recording_failed = pyqtSignal(str)
+    camera_error = pyqtSignal(str)
 
     _start_record_signal = pyqtSignal(str, int, int, int)
     _stop_record_signal = pyqtSignal()
@@ -38,7 +40,7 @@ class CameraViewModel(QObject):
 
         self.save_dir = os.getcwd()
         self.is_recording = False
-        self.max_frames = 30 * 60 * 3  # 預設 3 小時上限 (30fps * 60s * 3m)
+        self.max_frames = 30 * 60 * 3  # 預設 3 分鐘上限 (30fps × 180s)
         self._started = False
 
         self.record_timer = QTimer()
@@ -70,6 +72,8 @@ class CameraViewModel(QObject):
 
         self.recorder.frame_written.connect(self.frame_count_updated.emit)
         self.recorder.frame_limit_reached.connect(self._on_frame_limit_reached)
+        self.recorder.recording_failed.connect(self._on_recording_failed)
+        self.worker.camera_error.connect(self.camera_error.emit)
 
     # ---------- 生命週期 ----------
     def start(self):
@@ -90,6 +94,11 @@ class CameraViewModel(QObject):
         self.record_thread.quit()
         self.camera_thread.wait()
         self.record_thread.wait()
+        # 兜底:queued 的 stop_recording 可能被 quit() 丟棄,執行緒停止後直呼釋放 writer,
+        # 否則錄影中關閉程式會留下缺 moov atom 的損毀 mp4。
+        # 順序契約:wait() 先、直呼後 (recorder 從未被 deleteLater,此時無競態);
+        # 不可改用 BlockingQueuedConnection (呼叫端若在 record_thread 上會死鎖)。
+        self.recorder.stop_recording()
         self._started = False
 
     # ---------- 設定 ----------
@@ -130,6 +139,12 @@ class CameraViewModel(QObject):
             return
         self.frame_limit_auto_stopped.emit()
         self._finalize_recording()
+
+    def _on_recording_failed(self, message):
+        """writer 開檔失敗:先上報讓流程復位,再收尾本端狀態"""
+        self.recording_failed.emit(message)
+        if self.is_recording:
+            self._finalize_recording()
 
     def _finalize_recording(self):
         """兩條停止路徑共用的收尾步驟"""

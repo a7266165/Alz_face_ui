@@ -83,6 +83,7 @@ class VideoRecorder(QObject):
 
     frame_written = pyqtSignal(int, int)
     frame_limit_reached = pyqtSignal()
+    recording_failed = pyqtSignal(str)
 
     def __init__(self):
         super().__init__()
@@ -95,6 +96,10 @@ class VideoRecorder(QObject):
     def start_recording(self, filepath, width, height, max_frames):
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         self.writer = cv2.VideoWriter(filepath, fourcc, 30.0, (width, height))
+        if not self.writer.isOpened():
+            self.writer = None
+            self.recording_failed.emit(f"無法建立錄影檔:\n{filepath}")
+            return
         self.is_recording = True
         self.max_frames = max(0, int(max_frames))
         self.frame_count = 0
@@ -127,6 +132,7 @@ class CameraWorker(QObject):
 
     frame_ready = pyqtSignal(np.ndarray)
     processed_frame_ready = pyqtSignal(np.ndarray)
+    camera_error = pyqtSignal(str)
     finished = pyqtSignal()
 
     def __init__(self, src=0, width=1280, height=720):
@@ -153,6 +159,8 @@ class CameraWorker(QObject):
         cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+        if not cap.isOpened():
+            self.camera_error.emit("找不到攝影機,請確認連接後重新啟動程式")
 
         while self.running:
             ret, frame = cap.read()
@@ -161,8 +169,13 @@ class CameraWorker(QObject):
                 frame = cv2.flip(frame, 1)
                 self.frame_ready.emit(frame)
                 self.processed_frame_ready.emit(self.process_frame(frame.copy()))
+            else:
+                # 攝影機缺席/讀取失敗:退避等待 stop(),不可提前 finished
+                # (finished 會觸發 deleteLater 連鎖,讓後續 stop() 操作已刪物件)
+                time.sleep(0.1)
 
         cap.release()
+        self.face_detector.close()
         self.finished.emit()
 
     def process_frame(self, frame):

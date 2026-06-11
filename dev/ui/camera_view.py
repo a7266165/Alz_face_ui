@@ -71,6 +71,8 @@ class CameraView(QWidget):
         self.camera_vm.path_updated.connect(self.path_entry.setText)
         self.camera_vm.record_time_updated.connect(self.time_label.setText)
         self.camera_vm.frame_limit_auto_stopped.connect(self._on_recording_auto_stopped)
+        # 啟動期攝影機缺席走預覽佔位文字,不彈 modal (錄影中失敗才由 session 彈窗)
+        self.camera_vm.camera_error.connect(self.preview_label.setText)
 
         # SessionVM → View
         self.session_vm.recording_state_changed.connect(

@@ -6,6 +6,10 @@ from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
 from utils.paths import resource_path
 
 
+# Windows 檔名不允許的字元;編號含這些字元時前置拒收,保錄影檔名與 CSV 鍵單一真相
+INVALID_FILENAME_CHARS = '\\/:*?"<>|'
+
+
 class BeepPlayer(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -79,6 +83,7 @@ class SessionViewModel(QObject):
         self.camera_vm.frame_limit_auto_stopped.connect(
             self._on_frame_limit_auto_stopped
         )
+        self.camera_vm.recording_failed.connect(self._on_recording_failed)
 
     def _preload_audio_files(self):
         """在應用啟動時預加載所有語言的語音引導檔案"""
@@ -142,6 +147,13 @@ class SessionViewModel(QObject):
         if not sid or not tid:
             self.error_occurred.emit(
                 "無法開始錄製", "請先填寫「研究編號」與「收案序號」!"
+            )
+            return
+
+        if any(c in INVALID_FILENAME_CHARS for c in sid + tid):
+            self.error_occurred.emit(
+                "無法開始錄製",
+                f"「研究編號」與「收案序號」不可包含 {INVALID_FILENAME_CHARS} 字元!",
             )
             return
 
@@ -225,6 +237,10 @@ class SessionViewModel(QObject):
                 self.log_message.emit("[錄製] 錄製完成,影片已儲存")
             self._clear_timers()
             self._set_state(self.STATE_IDLE)
+
+    def _on_recording_failed(self, message):
+        self.error_occurred.emit("錄影失敗", message)
+        self._cancel_preroll()
 
     def _on_frame_limit_auto_stopped(self):
         self.log_message.emit(
