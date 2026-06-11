@@ -47,9 +47,13 @@ class PersonalViewModel(QObject):
     def _validate_range(
         self, value: str, low: float, high: float, label: str, unit: str
     ) -> bool:
-        """單欄數值範圍驗證;空字串視為未填、直接通過。超出範圍則 emit 錯誤並回 False。"""
+        """單欄數值範圍驗證;空字串視為未填、直接通過。非數字或超出範圍則 emit 錯誤並回 False。"""
         if value and value.strip():
-            if not (low <= float(value) <= high):
+            try:
+                in_range = low <= float(value) <= high
+            except ValueError:
+                in_range = False
+            if not in_range:
                 self.validation_error.emit(
                     "欄位錯誤", f"請輸入合理的{label} ({low:g}-{high:g} {unit})"
                 )
