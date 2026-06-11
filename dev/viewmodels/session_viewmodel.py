@@ -10,20 +10,24 @@ from utils.paths import resource_path
 INVALID_FILENAME_CHARS = '\\/:*?"<>|'
 
 
-class BeepPlayer(QObject):
-    def __init__(self, parent=None):
+class AudioClip(QObject):
+    """預載單一音檔;play() 一律從頭播放。檔案不存在時 loaded=False、play() 為 no-op。"""
+
+    def __init__(self, path, parent=None, volume=None):
         super().__init__(parent)
         self._player = None
-        self._load_effect()
-
-    def _load_effect(self):
-        beep_path = resource_path(os.path.join("assets", "audio", "beep_mix.mp3"))
-        if os.path.exists(beep_path):
+        if os.path.exists(path):
             self._player = QMediaPlayer(self)
-            audio_output = QAudioOutput(self)
-            audio_output.setVolume(0.5)
-            self._player.setAudioOutput(audio_output)
-            self._player.setSource(QUrl.fromLocalFile(beep_path))
+            # QAudioOutput 須自持引用,否則被 GC 回收後播放靜默無聲
+            self._audio_output = QAudioOutput(self)
+            if volume is not None:
+                self._audio_output.setVolume(volume)
+            self._player.setAudioOutput(self._audio_output)
+            self._player.setSource(QUrl.fromLocalFile(path))
+
+    @property
+    def loaded(self):
+        return self._player is not None
 
     def play(self):
         if self._player:
@@ -66,7 +70,11 @@ class SessionViewModel(QObject):
         self._preroll_timers = []
 
         self._voice_effects = {}
-        self._beep_player = BeepPlayer(self)
+        self._beep_player = AudioClip(
+            resource_path(os.path.join("assets", "audio", "beep_mix.mp3")),
+            self,
+            volume=0.5,
+        )
         self._preload_audio_files()
 
         # 子 VM 的 log 統一轉到 session log
@@ -83,30 +91,16 @@ class SessionViewModel(QObject):
 
     def _preload_audio_files(self):
         """在應用啟動時預加載所有語言的語音引導檔案"""
-
-        languages = [
-            self.language_vm.MANDARIN,  # "國語"
-            self.language_vm.TAIWANESE,  # "台語"
-        ]
-
-        for lang in languages:
+        for lang in (self.language_vm.MANDARIN, self.language_vm.TAIWANESE):
             audio_path = resource_path(
                 os.path.join("assets", "audio", f"開始錄影_{lang}.mp3")
             )
-            try:
-                if os.path.exists(audio_path):
-                    voice_effect = QMediaPlayer(self)
-                    audio_output = QAudioOutput(self)
-                    voice_effect.setAudioOutput(audio_output)
-                    voice_effect.setSource(QUrl.fromLocalFile(audio_path))
-                    self._voice_effects[lang] = voice_effect
-                    self.log_message.emit(f"[初始化] 已預加載 {lang} 聲音檔案")
-                else:
-                    self.log_message.emit(
-                        f"[警告] 找不到 {lang} 聲音檔案: {audio_path}"
-                    )
-            except Exception as e:
-                self.log_message.emit(f"[錯誤] 預加載 {lang} 失敗: {str(e)}")
+            clip = AudioClip(audio_path, self)
+            if clip.loaded:
+                self._voice_effects[lang] = clip
+                self.log_message.emit(f"[初始化] 已預加載 {lang} 聲音檔案")
+            else:
+                self.log_message.emit(f"[警告] 找不到 {lang} 聲音檔案: {audio_path}")
 
     # ---------- 公開動作 ----------
     def toggle_recording(self):
@@ -166,10 +160,7 @@ class SessionViewModel(QObject):
             )
 
         if lang in self._voice_effects:
-            self._voice_effect = self._voice_effects[lang]
-            self._voice_effect.setPosition(0)
-            self._voice_effect.play()
-
+            self._voice_effects[lang].play()
         else:
             self.error_occurred.emit("聲音檔案錯誤", f"找不到 {lang} 的聲音檔案")
             self._cancel_preroll()
