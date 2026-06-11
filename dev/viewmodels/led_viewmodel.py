@@ -17,7 +17,6 @@ class LEDViewModel(QObject):
 
     status_changed = pyqtSignal(str)  # LED 目前狀態文字
     log_message = pyqtSignal(str)  # 寫入測試紀錄
-    tutorial_requested = pyqtSignal(str)  # 受試者講解請求 (帶語言)
 
     def __init__(self):
         super().__init__()
@@ -43,45 +42,47 @@ class LEDViewModel(QObject):
 
     # ---------- 對外動作 ----------
     def flash_three_times(self):
-        if not self._ensure_connected():
-            return
-        try:
-            self.controller.flash_led_3_times()
-            self._set_status("閃爍三次中")
-            self.log_message.emit("[LED] 執行: 閃爍三次")
-            self._status_reset_timer.start(self.FLASH_DURATION_MS)
-        except Exception as e:
-            self.log_message.emit(f"[LED] 執行失敗: {e}")
+        self._run_action(
+            lambda: self.controller.flash_led_3_times(),
+            "閃爍三次中",
+            "[LED] 執行: 閃爍三次",
+            fail_log="[LED] 執行失敗",
+            timer_fn=lambda: self._status_reset_timer.start(self.FLASH_DURATION_MS),
+        )
 
     def cycle_flash(self):
-        if not self._ensure_connected():
-            return
-        try:
-            self.controller.cycle_flash()
-            self._set_status("循環閃爍中")
-            self.log_message.emit("[LED] 執行: 循環閃爍")
-            self._status_reset_timer.start(self.CYCLE_DURATION_MS)
-        except Exception as e:
-            self.log_message.emit(f"[LED] 執行失敗: {e}")
+        self._run_action(
+            lambda: self.controller.cycle_flash(),
+            "循環閃爍中",
+            "[LED] 執行: 循環閃爍",
+            fail_log="[LED] 執行失敗",
+            timer_fn=lambda: self._status_reset_timer.start(self.CYCLE_DURATION_MS),
+        )
 
     def stop(self):
+        self._run_action(
+            lambda: self.controller.stop_led(),
+            "閒置",
+            "[LED] 停止運作",
+            fail_log="[LED] 停止失敗",
+            timer_fn=self._status_reset_timer.stop,
+        )
+
+    def _run_action(self, action_fn, status_text, success_log, *, fail_log, timer_fn=None):
+        """三動作共用骨架:檢查連線 → 執行 → 調整計時器 → 更新狀態與紀錄;失敗則記錄。
+
+        action_fn 以 lambda 延遲對 self.controller 取值,確保未連線時先被守衛擋下、不觸發 AttributeError。
+        """
         if not self._ensure_connected():
             return
         try:
-            self.controller.stop_led()
-            self._status_reset_timer.stop()
-            self._set_status("閒置")
-            self.log_message.emit("[LED] 停止運作")
+            action_fn()
+            if timer_fn is not None:
+                timer_fn()
+            self._set_status(status_text)
+            self.log_message.emit(success_log)
         except Exception as e:
-            self.log_message.emit(f"[LED] 停止失敗: {e}")
-
-    def request_tutorial(self, language):
-        """請求顯示受試者講解 (實際視窗由 View 開啟)"""
-        if not language:
-            self.log_message.emit("[LED] 請先選擇語音語言服務")
-            return
-        self.log_message.emit(f"[LED] 開啟受試者講解 ({language})")
-        self.tutorial_requested.emit(language)
+            self.log_message.emit(f"{fail_log}: {e}")
 
     # ---------- 清理 ----------
     def close(self):
