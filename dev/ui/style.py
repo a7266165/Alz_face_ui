@@ -17,6 +17,7 @@ STYLE_SHEET = """
     }
     QPushButton:hover { background-color: rgb(174, 214, 241); }
     QPushButton:pressed { background-color: rgb(30, 144, 255); color: rgb(255, 255, 255); border: 2px dashed black; }
+    QPushButton[selected="true"] { background-color: rgb(30, 144, 255); color: rgb(255, 255, 255); border: 2px solid black; }
     
     QFrame#Card { 
         background-color: rgb(214, 234, 248); border-radius: 20px; border: 2px solid rgb(0, 0, 0); 

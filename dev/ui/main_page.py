@@ -65,11 +65,11 @@ class SinglePageDashboard(QWidget):
             app.aboutToQuit.connect(self._cleanup)
 
     def _cleanup(self):
-        try:
-            self.camera_vm.stop()
-        except Exception as e:
-            print(f"[Dashboard] camera 停止失敗: {e}")
-        try:
-            self.led_vm.close()
-        except Exception as e:
-            print(f"[Dashboard] LED 關閉失敗: {e}")
+        for label, fn in (
+            ("camera 停止", self.camera_vm.stop),
+            ("LED 關閉", self.led_vm.close),
+        ):
+            try:
+                fn()
+            except Exception as e:
+                print(f"[Dashboard] {label}失敗: {e}")

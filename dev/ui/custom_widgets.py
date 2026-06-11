@@ -1,5 +1,4 @@
 import os
-import sys
 
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QCursor
@@ -20,17 +19,22 @@ from PyQt6.QtWidgets import (
 
 from utils.paths import resource_path
 
-class NoWheelDateEdit(QDateEdit):
+class _NoWheelMixin:
+    """攔截滑鼠滾輪,避免捲動視窗時誤改欄位值。"""
+
     def wheelEvent(self, event):
         event.ignore()
 
 
-class NoWheelComboBox(QComboBox):
-    def wheelEvent(self, event):
-        event.ignore()
+class NoWheelDateEdit(_NoWheelMixin, QDateEdit):
+    pass
 
 
-class NoWheelSpinBox(QSpinBox):
+class NoWheelComboBox(_NoWheelMixin, QComboBox):
+    pass
+
+
+class NoWheelSpinBox(_NoWheelMixin, QSpinBox):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setValue(1)
@@ -38,9 +42,6 @@ class NoWheelSpinBox(QSpinBox):
         self.setSingleStep(1)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setAccelerated(True)
-
-    def wheelEvent(self, event):
-        event.ignore()
 
 
 class HoverLabel(QLabel):

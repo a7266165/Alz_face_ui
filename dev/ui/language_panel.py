@@ -13,10 +13,6 @@ from viewmodels import LanguageViewModel
 # 語音語言服務選擇
 # ============================================================
 class LanguagePanel(QFrame):
-    SELECTED_QSS = (
-        "background-color: rgb(30, 144, 255); color: white; border: 2px solid black;"
-    )
-
     def __init__(self, viewmodel: LanguageViewModel):
         super().__init__()
         self.setObjectName("Card")
@@ -45,9 +41,12 @@ class LanguagePanel(QFrame):
         self.viewmodel.language_changed.connect(self._on_language_changed)
 
     def _on_language_changed(self, lang):
-        if lang == LanguageViewModel.MANDARIN:
-            self.btn_mandarin.setStyleSheet(self.SELECTED_QSS)
-            self.btn_taiwanese.setStyleSheet("")
-        elif lang == LanguageViewModel.TAIWANESE:
-            self.btn_taiwanese.setStyleSheet(self.SELECTED_QSS)
-            self.btn_mandarin.setStyleSheet("")
+        self._set_selected(self.btn_mandarin, lang == LanguageViewModel.MANDARIN)
+        self._set_selected(self.btn_taiwanese, lang == LanguageViewModel.TAIWANESE)
+
+    @staticmethod
+    def _set_selected(btn, on):
+        """切換按鈕的 selected 屬性並重新套用樣式 (對應 style.py 的 [selected] 規則)。"""
+        btn.setProperty("selected", on)
+        btn.style().unpolish(btn)
+        btn.style().polish(btn)
