@@ -10,7 +10,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ui.widget_helper import show_error
 from viewmodels import CameraViewModel, SessionViewModel
 
 
@@ -77,7 +76,6 @@ class CameraView(QWidget):
         self.session_vm.recording_state_changed.connect(
             self._on_recording_state_changed
         )
-        self.session_vm.error_occurred.connect(lambda t, m: show_error(self, t, m))
 
         # View → VM
         self.btn_path.clicked.connect(self._choose_directory)

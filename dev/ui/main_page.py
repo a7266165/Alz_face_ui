@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui import CameraView, LanguagePanel, LEDPanel, PersonalPanel
+from ui.widget_helper import show_error
 from viewmodels import (
     CameraViewModel,
     LanguageViewModel,
@@ -40,6 +41,9 @@ class SinglePageDashboard(QWidget):
         self.language_panel = LanguagePanel(self.language_vm)
         self.led_panel = LEDPanel(self.led_vm, self.session_vm)
         self.camera_view = CameraView(self.camera_vm, self.session_vm)
+
+        # session 錯誤對話框的唯一訂閱點,同一錯誤只彈一窗
+        self.session_vm.error_occurred.connect(lambda t, m: show_error(self, t, m))
 
         # 3. 版面配置
         main_layout = QHBoxLayout(self)

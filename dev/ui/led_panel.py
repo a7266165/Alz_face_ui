@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.widget_helper import create_title, show_error
+from ui.widget_helper import create_title
 from ui.custom_widgets import TutorialDialog
 from viewmodels.led_viewmodel import LEDViewModel
 from viewmodels.session_viewmodel import SessionViewModel
@@ -70,10 +70,9 @@ class LEDPanel(QFrame):
         self.btn_stop.clicked.connect(self.led_vm.stop)
 
         self.led_vm.status_changed.connect(self.status_text.setText)
-        self.led_vm.log_message.connect(self._append_log)
+        # led_vm 的 log 已由 session_vm 集中轉發,只訂閱漏斗端,避免雙印
         self.session_vm.log_message.connect(self._append_log)
         self.session_vm.tutorial_requested.connect(self._show_tutorial_dialog)
-        self.session_vm.error_occurred.connect(lambda t, m: show_error(self, t, m))
 
     def _append_log(self, message):
         timestamp = datetime.now().strftime("%H:%M:%S")

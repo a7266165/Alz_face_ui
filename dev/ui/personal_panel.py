@@ -145,7 +145,7 @@ class PersonalPanel(QFrame):
         )
 
     def _on_duplicate_found(self, subject_id, trial_id, session_date):
-        QMessageBox.warning(
+        show_error(
             self,
             "資料重複",
             f"研究編號 {subject_id} 與收案序號 {trial_id} 在 {session_date} 的資料已存在!",
