@@ -15,7 +15,7 @@ from ui.custom_widgets import (
     NoWheelDateEdit,
     NoWheelSpinBox,
 )
-from ui.widget_helper import create_title
+from ui.widget_helper import create_title, show_error
 from viewmodels.personal_viewmodel import PersonalViewModel
 
 
@@ -152,7 +152,7 @@ class PersonalPanel(QFrame):
         )
 
     def _on_validation_error(self, title, message):
-        QMessageBox.warning(self, title, message)
+        show_error(self, title, message)
         if "研究編號" in message:
             self.id_edit.setFocus()
         elif "收案序號" in message:

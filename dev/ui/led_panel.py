@@ -1,24 +1,17 @@
-import os
 from datetime import datetime
 
-from PyQt6.QtCore import QUrl
-from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
-from PyQt6.QtMultimediaWidgets import QVideoWidget
 from PyQt6.QtWidgets import (
-    QDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QPushButton,
     QTextEdit,
     QVBoxLayout,
 )
 
-from ui.widget_helper import create_title
+from ui.widget_helper import create_title, show_error
 from ui.custom_widgets import TutorialDialog
-from utils.paths import resource_path
 from viewmodels.led_viewmodel import LEDViewModel
 from viewmodels.session_viewmodel import SessionViewModel
 
@@ -80,7 +73,7 @@ class LEDPanel(QFrame):
         self.led_vm.log_message.connect(self._append_log)
         self.session_vm.log_message.connect(self._append_log)
         self.session_vm.tutorial_requested.connect(self._show_tutorial_dialog)
-        self.session_vm.error_occurred.connect(self._show_error)
+        self.session_vm.error_occurred.connect(lambda t, m: show_error(self, t, m))
 
     def _append_log(self, message):
         timestamp = datetime.now().strftime("%H:%M:%S")
@@ -89,6 +82,3 @@ class LEDPanel(QFrame):
     def _show_tutorial_dialog(self, language):
         dlg = TutorialDialog(language, self)
         dlg.start()
-        
-    def _show_error(self, title, message):
-        QMessageBox.warning(self, title, message)
