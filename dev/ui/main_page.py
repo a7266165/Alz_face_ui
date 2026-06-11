@@ -5,7 +5,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ui import CameraView, LanguagePanel, LEDPanel, PersonalPanel
+from ui.camera_view import CameraView
+from ui.language_panel import LanguagePanel
+from ui.led_panel import LEDPanel
+from ui.personal_panel import PersonalPanel
 from ui.widget_helper import show_error
 from viewmodels import (
     CameraViewModel,

@@ -16,7 +16,7 @@ from ui.form_widgets import (
     NoWheelSpinBox,
 )
 from ui.widget_helper import create_title, show_error
-from viewmodels.personal_viewmodel import PersonalViewModel
+from viewmodels import PersonalViewModel
 
 
 # ============================================================
