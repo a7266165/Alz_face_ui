@@ -34,7 +34,6 @@ class LEDPanel(QFrame):
 
         state_row = QHBoxLayout()
         state_label = QLabel("LED狀態 :")
-        state_label.setObjectName("LEDStateLabel")
         self.status_text = QLabel("--")
         self.status_text.setStyleSheet("font-weight: bold;")
         state_row.addWidget(state_label)
@@ -44,13 +43,9 @@ class LEDPanel(QFrame):
 
         grid = QGridLayout()
         self.btn_tutorial = QPushButton("受試前講解")
-        self.btn_tutorial.setObjectName("PreTrialExplain")
         self.btn_flash3 = QPushButton("示範LED閃爍三次")
-        self.btn_flash3.setObjectName("Flash3Times")
         self.btn_loop = QPushButton("示範LED循環閃爍")
-        self.btn_loop.setObjectName("LoopFlash")
         self.btn_stop = QPushButton("停止LED示範運作")
-        self.btn_stop.setObjectName("StopLED")
         for i, btn in enumerate(
             [self.btn_tutorial, self.btn_flash3, self.btn_loop, self.btn_stop]
         ):
@@ -59,7 +54,6 @@ class LEDPanel(QFrame):
 
         layout.addWidget(QLabel("測試紀錄 :"))
         self.log_edit = QTextEdit()
-        self.log_edit.setObjectName("Log")
         self.log_edit.setReadOnly(True)
         layout.addWidget(self.log_edit, stretch=1)
 

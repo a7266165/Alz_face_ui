@@ -4,8 +4,7 @@ STYLE_SHEET = """
     QLabel { font-weight: bold; border: none; background: transparent; color: rgb(0, 0, 0); }
     QLabel#SectionTitle { font-size: 24px; margin-bottom: 5px; }
     QLabel#CameraPreview { background-color: black; color: white; border-radius: 4px; }
-    QLabel#Indicator { background-color: rgb(192, 192, 192); border-radius: 10px; border: 2px solid rgb(0, 0, 0); }
-    
+
     QLineEdit, QComboBox, QDateEdit, QTextEdit { 
         background-color: rgb(255, 255, 255); border: 1.5px solid black; border-radius: 5px; padding: 5px; color: rgb(0, 0, 0);
     }
@@ -23,7 +22,6 @@ STYLE_SHEET = """
         background-color: rgb(214, 234, 248); border-radius: 20px; border: 2px solid rgb(0, 0, 0); 
         padding: 15px; margin-bottom: 10px;
     }
-    QFrame#CameraBox { background-color: rgb(51, 51, 51); border-radius: 8px; border: none; padding: 10px; }
     QToolTip { font-size: 18px; }
     QSpinBox {
                 background: white; color: black;

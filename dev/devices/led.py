@@ -7,7 +7,6 @@ import serial.tools.list_ports
 class LEDController:
     def __init__(self):
         self.ser = None
-        self.is_running = False
         port = self.find_arduino_port()
         self.connect_serial(port)
 
@@ -20,13 +19,11 @@ class LEDController:
         ]
         if not arduino_ports:
             raise Exception("No Arduino port found.")
-        print(f"Found Arduino port: {arduino_ports[0]}")
         return arduino_ports[0]
 
     def connect_serial(self, port):
         self.ser = serial.Serial(port, 9600, timeout=2)
         time.sleep(2)
-        print("Serial connected.")
 
     def send_command(self, command):
         if self.ser and self.ser.is_open:
@@ -44,5 +41,4 @@ class LEDController:
 
     def close(self):
         if self.ser and self.ser.is_open:
-            print("Close serial port")
             self.ser.close()

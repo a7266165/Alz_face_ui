@@ -39,10 +39,7 @@ class FaceDetector:
         )
         self.mediapipe_facedetector = vision.FaceDetector.create_from_options(options)
 
-    def _mediapipe_detect(self, frame):
-        if self.mediapipe_facedetector is None:
-            return None
-
+    def detect_faces(self, frame):
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         results = self.mediapipe_facedetector.detect(mp_image)
@@ -62,15 +59,11 @@ class FaceDetector:
 
                 faces.append((x, y, fw, fh))
 
-        return faces if len(faces) > 0 else None
-
-    def detect_faces(self, frame):
-        return self._mediapipe_detect(frame)
+        return faces
 
     def close(self):
-        """釋放 mediapipe 偵測器資源,建議在程式結束前呼叫。"""
-        if self.mediapipe_facedetector is not None:
-            self.mediapipe_facedetector.close()
+        """釋放 mediapipe 偵測器資源。"""
+        self.mediapipe_facedetector.close()
 
 
 class VideoRecorder(QObject):
@@ -81,7 +74,6 @@ class VideoRecorder(QObject):
     - max_frames > 0 → 達到上限時自動關閉 writer,並發出訊號通知上層
     """
 
-    frame_written = pyqtSignal(int, int)
     frame_limit_reached = pyqtSignal()
     recording_failed = pyqtSignal(str)
 
@@ -110,7 +102,6 @@ class VideoRecorder(QObject):
             return
         self.writer.write(frame)
         self.frame_count += 1
-        self.frame_written.emit(self.frame_count, self.max_frames)
 
         if self.max_frames > 0 and self.frame_count >= self.max_frames:
             self._release_writer()
@@ -190,7 +181,7 @@ class CameraWorker(QObject):
             if self._frame_index % 30 == 1:
                 self._cached_faces = self.face_detector.detect_faces(frame)
 
-            if self._cached_faces is not None:
+            if self._cached_faces:
                 for x, y, fw, fh in self._cached_faces:
                     face_cx, face_cy = x + fw // 2, y + fh // 2
                     box_color = (

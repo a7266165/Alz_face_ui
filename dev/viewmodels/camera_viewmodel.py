@@ -21,7 +21,6 @@ class CameraViewModel(QObject):
     path_updated = pyqtSignal(str)
     recording_status_changed = pyqtSignal(bool)
     record_time_updated = pyqtSignal(str)
-    frame_count_updated = pyqtSignal(int, int)
     frame_limit_auto_stopped = pyqtSignal()
     recording_failed = pyqtSignal(str)
     camera_error = pyqtSignal(str)
@@ -70,7 +69,6 @@ class CameraViewModel(QObject):
         self._start_record_signal.connect(self.recorder.start_recording)
         self._stop_record_signal.connect(self.recorder.stop_recording)
 
-        self.recorder.frame_written.connect(self.frame_count_updated.emit)
         self.recorder.frame_limit_reached.connect(self._on_frame_limit_reached)
         self.recorder.recording_failed.connect(self._on_recording_failed)
         self.worker.camera_error.connect(self.camera_error.emit)
@@ -107,9 +105,6 @@ class CameraViewModel(QObject):
             self.save_dir = path
             self.path_updated.emit(self.save_dir)
 
-    def set_max_frames(self, n: int):
-        self.max_frames = max(0, int(n))
-
     # ---------- 錄製控制 ----------
     def start_recording_to(self, filepath: str):
         if self.is_recording:
@@ -122,7 +117,6 @@ class CameraViewModel(QObject):
         )
         self.record_seconds = 0
         self.record_time_updated.emit("🔴 00:00:00")
-        self.frame_count_updated.emit(0, self.max_frames)
         self.record_timer.start(1000)
         self.recording_status_changed.emit(True)
 

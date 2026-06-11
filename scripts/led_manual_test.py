@@ -13,6 +13,7 @@ from devices.led import LEDController
 
 def main():
     controller = LEDController()
+    print(f"Connected: {controller.ser.port}")
     try:
         while True:
             command = input("Enter command: ")

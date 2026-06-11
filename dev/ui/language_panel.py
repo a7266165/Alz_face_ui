@@ -22,15 +22,11 @@ class LanguagePanel(QFrame):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        lang_title = create_title("選擇語音語言服務")
-        lang_title.setObjectName("LanguageTitle")
-        layout.addWidget(lang_title)
+        layout.addWidget(create_title("選擇語音語言服務"))
 
         btn_layout = QHBoxLayout()
         self.btn_mandarin = QPushButton("國語")
-        self.btn_mandarin.setObjectName("MadarinBtn")
         self.btn_taiwanese = QPushButton("台語")
-        self.btn_taiwanese.setObjectName("TaiwaneseBtn")
         btn_layout.addWidget(self.btn_mandarin)
         btn_layout.addWidget(self.btn_taiwanese)
         layout.addLayout(btn_layout)

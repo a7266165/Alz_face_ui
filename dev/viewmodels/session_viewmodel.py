@@ -30,9 +30,6 @@ class BeepPlayer(QObject):
             self._player.setPosition(0)
             self._player.play()
 
-    def is_loaded(self):
-        return self._player is not None
-
 
 class SessionViewModel(QObject):
     """整個收案流程的協調者 (Orchestrator):
@@ -53,7 +50,6 @@ class SessionViewModel(QObject):
     error_occurred = pyqtSignal(str, str)
     tutorial_requested = pyqtSignal(str)
     recording_state_changed = pyqtSignal(str)
-    frame_limit_auto_stopped = pyqtSignal()
 
     STATE_IDLE = "idle"
     STATE_PREPARING = "preparing"
@@ -246,7 +242,6 @@ class SessionViewModel(QObject):
         self.log_message.emit(
             f"[錄製] 達到幀數上限 {self.camera_vm.max_frames} 幀,自動停止錄製"
         )
-        self.frame_limit_auto_stopped.emit()
 
     def _set_state(self, new_state):
         if new_state != self._state:

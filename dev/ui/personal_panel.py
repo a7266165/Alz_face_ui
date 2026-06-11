@@ -39,13 +39,9 @@ class PersonalPanel(QFrame):
         grid = QGridLayout()
 
         self.id_edit = QLineEdit()
-        self.id_edit.setObjectName("ID")
         self.trial_edit = NoWheelSpinBox()
-        self.trial_edit.setObjectName("TrialID")
         self.height_edit = QLineEdit()
-        self.height_edit.setObjectName("Height")
         self.weight_edit = QLineEdit()
-        self.weight_edit.setObjectName("Weight")
 
         grid.addWidget(
             HoverLabel("研究編號 :", "受試者的唯一識別碼，由醫院方自行定義"), 0, 0
@@ -67,26 +63,21 @@ class PersonalPanel(QFrame):
 
         self.gender_cb = NoWheelComboBox()
         self.gender_cb.addItems(["請選擇", "男", "女"])
-        self.gender_cb.setObjectName("GenderComboBox")
 
         self.birth_dt = NoWheelDateEdit()
-        self.birth_dt.setObjectName("BirthDate")
         self.birth_dt.setDisplayFormat("yyyy-MM-dd")
         self.birth_dt.setDate(QDate.currentDate())
         self.birth_dt.setCalendarPopup(True)
 
         self.session_dt = NoWheelDateEdit()
-        self.session_dt.setObjectName("SessionDate")
         self.session_dt.setDisplayFormat("yyyy-MM-dd")
         self.session_dt.setDate(QDate.currentDate())
         self.session_dt.setCalendarPopup(True)
 
         self.age_edit = QLineEdit()
-        self.age_edit.setObjectName("Age")
         self.age_edit.setReadOnly(True)
 
         self.save_btn = QPushButton("儲存資料")
-        self.save_btn.setObjectName("SavePersonalData")
 
         grid.addWidget(QLabel("性別 :"), 2, 0)
         grid.addWidget(self.gender_cb, 2, 1)

@@ -19,7 +19,6 @@ from viewmodels import CameraViewModel, SessionViewModel
 class CameraView(QWidget):
     def __init__(self, camera_vm: CameraViewModel, session_vm: SessionViewModel):
         super().__init__()
-        self.setWindowTitle("獨立攝影機介面")
         self.setMinimumSize(800, 600)
         self.camera_vm = camera_vm
         self.session_vm = session_vm
