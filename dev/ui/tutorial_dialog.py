@@ -1,67 +1,22 @@
 import os
 
 from PyQt6.QtCore import Qt, QUrl
-from PyQt6.QtGui import QCursor
 from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 from PyQt6.QtWidgets import (
-    QComboBox,
-    QDateEdit,
-    QLabel,
-    QSpinBox,
-    QToolTip,
     QDialog,
-    QVBoxLayout,
     QHBoxLayout,
+    QLabel,
     QPushButton,
     QSlider,
+    QVBoxLayout,
 )
 
 from utils.paths import resource_path
 
-class _NoWheelMixin:
-    """攔截滑鼠滾輪,避免捲動視窗時誤改欄位值。"""
-
-    def wheelEvent(self, event):
-        event.ignore()
-
-
-class NoWheelDateEdit(_NoWheelMixin, QDateEdit):
-    pass
-
-
-class NoWheelComboBox(_NoWheelMixin, QComboBox):
-    pass
-
-
-class NoWheelSpinBox(_NoWheelMixin, QSpinBox):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setValue(1)
-        self.setRange(1, 999)
-        self.setSingleStep(1)
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setAccelerated(True)
-
-
-class HoverLabel(QLabel):
-    def __init__(self, text, info_text):
-        super().__init__(text)
-        self.info_text = info_text
-
-    def enterEvent(self, event):
-        pos = QCursor.pos()
-        QToolTip.showText(pos, self.info_text, self)
-        super().enterEvent(event)
-
-    def leaveEvent(self, event):
-        QToolTip.hideText()
-        super().leaveEvent(event)
-
-
 
 class TutorialPlayer(QMediaPlayer):
-    """封裝影片播放控制邏輯"""
+    """綁定 QAudioOutput 的影片播放器"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -78,7 +33,7 @@ class TutorialPlayer(QMediaPlayer):
             return True
 
     def safe_stop(self):
-        """安全停止並釋放音訊資源"""
+        """停止並釋放 QAudioOutput,避免關窗後音訊資源殘留"""
         self.stop()
         self.audio_output.deleteLater()
 

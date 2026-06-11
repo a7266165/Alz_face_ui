@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ui.widget_helper import create_title
-from ui.custom_widgets import TutorialDialog
+from ui.tutorial_dialog import TutorialDialog
 from viewmodels.led_viewmodel import LEDViewModel
 from viewmodels.session_viewmodel import SessionViewModel
 

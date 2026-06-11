@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.custom_widgets import (
+from ui.form_widgets import (
     HoverLabel,
     NoWheelComboBox,
     NoWheelDateEdit,

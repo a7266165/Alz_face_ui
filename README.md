@@ -85,9 +85,17 @@ dev/
 │   ├── led.ino
 │   └── led.py
 ├── ui/
-│   ├── custom_widgets.py
-│   ├── panels.py
-│   └── style.py
+│   ├── camera_view.py
+│   ├── form_widgets.py
+│   ├── language_panel.py
+│   ├── led_panel.py
+│   ├── main_page.py
+│   ├── personal_panel.py
+│   ├── style.py
+│   ├── tutorial_dialog.py
+│   └── widget_helper.py
+├── utils/
+│   └── paths.py
 └── viewmodels/
 	├── camera_viewmodel.py
 	├── language_viewmodel.py
