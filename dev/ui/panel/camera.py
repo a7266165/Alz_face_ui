@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ui.widget_helper import set_qss_property
+from ui.utils.widget_helper import set_qss_property
 from viewmodels import CameraViewModel, SessionViewModel
 
 
