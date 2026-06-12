@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.utils.widget_helper import create_title, set_qss_property
+from ui.utils.widgets import create_title, set_qss_property
 from viewmodels import LanguageViewModel
 
 

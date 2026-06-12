@@ -92,10 +92,9 @@ dev/
 │   │   ├── led.py
 │   │   └── personal.py
 │   └── utils/
-│       ├── form_widgets.py
 │       ├── style.py
 │       ├── tutorial_dialog.py
-│       └── widget_helper.py
+│       └── widgets.py
 ├── utils/
 │   └── paths.py
 └── viewmodels/

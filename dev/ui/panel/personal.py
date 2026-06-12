@@ -9,13 +9,14 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.utils.form_widgets import (
+from ui.utils.widgets import (
     HoverLabel,
     NoWheelComboBox,
     NoWheelDateEdit,
     NoWheelSpinBox,
+    create_title,
+    show_error,
 )
-from ui.utils.widget_helper import create_title, show_error
 from viewmodels import PersonalViewModel
 
 

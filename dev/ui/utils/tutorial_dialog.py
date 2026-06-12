@@ -15,29 +15,6 @@ from PyQt6.QtWidgets import (
 from utils.paths import resource_path
 
 
-class TutorialPlayer(QMediaPlayer):
-    """綁定 QAudioOutput 的影片播放器"""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.audio_output = QAudioOutput(parent)
-        self.setAudioOutput(self.audio_output)
-
-    def toggle_pause(self):
-        """暫停 / 繼續切換，回傳目前是否正在播放"""
-        if self.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
-            self.pause()
-            return False
-        else:
-            self.play()
-            return True
-
-    def safe_stop(self):
-        """停止並釋放 QAudioOutput,避免關窗後音訊資源殘留"""
-        self.stop()
-        self.audio_output.deleteLater()
-
-
 class TutorialDialog(QDialog):
     """受試者講解影片視窗"""
 
@@ -47,7 +24,9 @@ class TutorialDialog(QDialog):
         self.setMinimumSize(640, 480)
         self._slider_pressed = False
 
-        self.player = TutorialPlayer(self)
+        self.player = QMediaPlayer(self)
+        self.audio_output = QAudioOutput(self)
+        self.player.setAudioOutput(self.audio_output)
         self._init_ui(language)
         self._bind_player()
 
@@ -131,8 +110,12 @@ class TutorialDialog(QDialog):
         return f"{m:02d}:{s:02d}"
 
     def _on_toggle_pause(self):
-        is_playing = self.player.toggle_pause()
-        self.btn_pause.setText("暫停" if is_playing else "繼續")
+        if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.player.pause()
+            self.btn_pause.setText("繼續")
+        else:
+            self.player.play()
+            self.btn_pause.setText("暫停")
 
     def _on_toggle_fullscreen(self):
         if self.isFullScreen():
@@ -143,12 +126,17 @@ class TutorialDialog(QDialog):
             self.btn_fullscreen.setText("還原")
 
     def _on_close(self):
-        self.player.safe_stop()
+        self._stop_and_release()
         self.accept()
 
     def closeEvent(self, event):
-        self.player.safe_stop()
+        self._stop_and_release()
         event.accept()
+
+    def _stop_and_release(self):
+        """停止並釋放 QAudioOutput,避免關窗後音訊資源殘留"""
+        self.player.stop()
+        self.audio_output.deleteLater()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:

@@ -9,7 +9,7 @@ from ui.panel.camera import CameraPanel
 from ui.panel.language import LanguagePanel
 from ui.panel.led import LEDPanel
 from ui.panel.personal import PersonalPanel
-from ui.utils.widget_helper import show_error
+from ui.utils.widgets import show_error
 from viewmodels import (
     CameraViewModel,
     LanguageViewModel,

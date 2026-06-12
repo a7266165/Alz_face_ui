@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.utils.widget_helper import create_title
+from ui.utils.widgets import create_title
 from ui.utils.tutorial_dialog import TutorialDialog
 from viewmodels import LEDViewModel, SessionViewModel
 
