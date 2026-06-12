@@ -111,7 +111,7 @@ class CameraView(QWidget):
         QMessageBox.information(
             self,
             "錄製完成",
-            f"已超過錄製時間上限 {self.camera_vm.max_frames / 30 / 60:.0f} 分鐘, 錄製自動停止.",
+            f"已超過錄製時間上限 {self.camera_vm.max_record_minutes} 分鐘, 錄製自動停止.",
         )
 
     def _update_preview(self, pixmap):

@@ -4,7 +4,7 @@ import cv2
 from PyQt6.QtCore import QObject, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage, QPixmap
 
-from devices.camera import CameraWorker, FpsCalculator, VideoRecorder
+from devices.camera import RECORD_FPS, CameraWorker, FpsCalculator, VideoRecorder
 
 
 class CameraViewModel(QObject):
@@ -39,7 +39,8 @@ class CameraViewModel(QObject):
 
         self.save_dir = os.getcwd()
         self.is_recording = False
-        self.max_frames = 30 * 60 * 3  # 預設 3 分鐘上限 (30fps × 180s)
+        self.max_record_minutes = 3
+        self.max_frames = RECORD_FPS * 60 * self.max_record_minutes
         self._started = False
 
         self.record_timer = QTimer()
@@ -113,7 +114,7 @@ class CameraViewModel(QObject):
         # 錄影期間關閉臉部偵測以節省 CPU
         self.worker.set_face_detection(False)
         self._start_record_signal.emit(
-            filepath, self.worker.height, self.worker.width, self.max_frames
+            filepath, *self.worker.frame_size, self.max_frames
         )
         self.record_seconds = 0
         self.record_time_updated.emit("🔴 00:00:00")

@@ -10,6 +10,10 @@ from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 from utils.paths import resource_path
 
 
+# 錄影輸出與偵測節流共用的幀率假設;實際擷取幀率由攝影機決定 (UI 顯示實測值)
+RECORD_FPS = 30
+
+
 class FpsCalculator(QObject):
     fps_ready = pyqtSignal(str)
 
@@ -87,7 +91,7 @@ class VideoRecorder(QObject):
     @pyqtSlot(str, int, int, int)
     def start_recording(self, filepath, width, height, max_frames):
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-        self.writer = cv2.VideoWriter(filepath, fourcc, 30.0, (width, height))
+        self.writer = cv2.VideoWriter(filepath, fourcc, float(RECORD_FPS), (width, height))
         if not self.writer.isOpened():
             self.writer = None
             self.recording_failed.emit(f"無法建立錄影檔:\n{filepath}")
@@ -137,6 +141,11 @@ class CameraWorker(QObject):
         # 旗標為 bool,Python 對單一布林讀寫具原子性,跨執行緒讀寫安全。
         self.face_detection_enabled = True
 
+    @property
+    def frame_size(self):
+        """轉正後的輸出 (width, height);run() 內 np.transpose 把幀旋轉了 90 度。"""
+        return (self.height, self.width)
+
     def set_face_detection(self, enabled: bool):
         """供外部 (ViewModel) 控制是否執行臉部偵測"""
         self.face_detection_enabled = bool(enabled)
@@ -178,7 +187,7 @@ class CameraWorker(QObject):
         # 臉部偵測:只在啟用時才執行 (錄影中關閉以節省 CPU)
         if self.face_detection_enabled:
             self._frame_index += 1
-            if self._frame_index % 30 == 1:
+            if self._frame_index % RECORD_FPS == 1:
                 self._cached_faces = self.face_detector.detect_faces(frame)
 
             if self._cached_faces:
