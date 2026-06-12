@@ -24,7 +24,6 @@ class CameraView(QWidget):
         self.session_vm = session_vm
         self._init_ui()
         self._bind_viewmodels()
-        self.camera_vm.start()
 
     def _init_ui(self):
         layout = QVBoxLayout(self)

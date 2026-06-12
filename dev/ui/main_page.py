@@ -19,10 +19,16 @@ from viewmodels import (
 )
 
 
-# ============================================================
-# 主畫面:組裝所有 VM 與 panel
-# ============================================================
 class SinglePageDashboard(QWidget):
+    """主畫面:組合根,建立所有 VM/panel 並統一配線與啟停。
+
+    配線規則:
+    - 子 VM 的 log 一律經 session_vm 單一漏斗轉發,View 不直接訂閱子 VM 的 log
+    - session_vm.error_occurred 的唯一訂閱點在此,同一錯誤只彈一窗
+    - camera 事件 (預覽/FPS/自動停止) 由 camera_vm 直連 CameraView
+    - panel 內部的表單驗證錯誤 (需 setFocus) 留在各 panel,是明文例外
+    """
+
     def __init__(self):
         super().__init__()
         self.setMinimumSize(1100, 750)
@@ -48,7 +54,13 @@ class SinglePageDashboard(QWidget):
         # session 錯誤對話框的唯一訂閱點,同一錯誤只彈一窗
         self.session_vm.error_occurred.connect(lambda t, m: show_error(self, t, m))
 
-        # 3. 版面配置
+        # 3. panel 綁定完成後才啟動 VM 副作用,否則初始化 log 無人訂閱即丟失。
+        #    LED 連線含 time.sleep(2) (devices/led.py),仍在視窗顯示前的啟動路徑上 - 已知且接受。
+        self.led_vm.start()
+        self.session_vm.start()
+        self.camera_vm.start()
+
+        # 4. 版面配置
         main_layout = QHBoxLayout(self)
 
         left_col_widget = QWidget()
@@ -66,7 +78,7 @@ class SinglePageDashboard(QWidget):
         main_layout.addWidget(left_col_widget, 4)
         main_layout.addWidget(right_col_widget, 6)
 
-        # 4. 應用程式結束時釋放硬體資源
+        # 5. 應用程式結束時釋放硬體資源,與上方 start 序列對稱
         app = QApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self._cleanup)

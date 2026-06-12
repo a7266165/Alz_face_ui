@@ -75,7 +75,6 @@ class SessionViewModel(QObject):
             self,
             volume=0.5,
         )
-        self._preload_audio_files()
 
         # 子 VM 的 log 統一轉到 session log
         self.led_vm.log_message.connect(self.log_message.emit)
@@ -89,8 +88,11 @@ class SessionViewModel(QObject):
         )
         self.camera_vm.recording_failed.connect(self._on_recording_failed)
 
+    def start(self):
+        """預載語音檔;由組合根在 panel 綁定後呼叫,預載 log 才有人聽見。"""
+        self._preload_audio_files()
+
     def _preload_audio_files(self):
-        """在應用啟動時預加載所有語言的語音引導檔案"""
         for lang in (self.language_vm.MANDARIN, self.language_vm.TAIWANESE):
             audio_path = resource_path(
                 os.path.join("assets", "audio", f"開始錄影_{lang}.mp3")

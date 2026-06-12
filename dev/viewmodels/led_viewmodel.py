@@ -24,10 +24,10 @@ class LEDViewModel(QObject):
         self._status_reset_timer = QTimer(self)
         self._status_reset_timer.setSingleShot(True)
         self._status_reset_timer.timeout.connect(lambda: self._set_status("閒置"))
-        self._try_connect()
 
     # ---------- 連線 ----------
-    def _try_connect(self):
+    def start(self):
+        """嘗試連線 Arduino;由組合根在 panel 綁定後呼叫,連線 log 才有人聽見。"""
         try:
             self.controller = LEDController()
             self.log_message.emit("[LED] 已連線至 Arduino")
