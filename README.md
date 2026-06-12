@@ -85,7 +85,7 @@ dev/
 │   ├── led.ino
 │   └── led.py
 ├── ui/
-│   ├── camera_view.py
+│   ├── camera_panel.py
 │   ├── form_widgets.py
 │   ├── language_panel.py
 │   ├── led_panel.py

@@ -17,7 +17,7 @@ from viewmodels import CameraViewModel, SessionViewModel
 # ============================================================
 # 攝影機預覽與錄製
 # ============================================================
-class CameraView(QWidget):
+class CameraPanel(QWidget):
     def __init__(self, camera_vm: CameraViewModel, session_vm: SessionViewModel):
         super().__init__()
         self.setMinimumSize(800, 600)

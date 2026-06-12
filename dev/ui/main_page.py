@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ui.camera_view import CameraView
+from ui.camera_panel import CameraPanel
 from ui.language_panel import LanguagePanel
 from ui.led_panel import LEDPanel
 from ui.personal_panel import PersonalPanel
@@ -25,7 +25,7 @@ class SinglePageDashboard(QWidget):
     配線規則:
     - 子 VM 的 log 一律經 session_vm 單一漏斗轉發,View 不直接訂閱子 VM 的 log
     - session_vm.error_occurred 的唯一訂閱點在此,同一錯誤只彈一窗
-    - camera 事件 (預覽/FPS/自動停止) 由 camera_vm 直連 CameraView
+    - camera 事件 (預覽/FPS/自動停止) 由 camera_vm 直連 CameraPanel
     - panel 內部的表單驗證錯誤 (需 setFocus) 留在各 panel,是明文例外
     """
 
@@ -50,7 +50,7 @@ class SinglePageDashboard(QWidget):
         self.personal_panel = PersonalPanel(self.personal_vm)
         self.language_panel = LanguagePanel(self.language_vm)
         self.led_panel = LEDPanel(self.led_vm, self.session_vm)
-        self.camera_view = CameraView(self.camera_vm, self.session_vm)
+        self.camera_panel = CameraPanel(self.camera_vm, self.session_vm)
 
         # session 錯誤對話框的唯一訂閱點,同一錯誤只彈一窗
         self.session_vm.error_occurred.connect(lambda t, m: show_error(self, t, m))
@@ -74,7 +74,7 @@ class SinglePageDashboard(QWidget):
         right_col_widget = QWidget()
         right_col = QVBoxLayout(right_col_widget)
         right_col_widget.setMinimumWidth(600)
-        right_col.addWidget(self.camera_view, stretch=1)
+        right_col.addWidget(self.camera_panel, stretch=1)
 
         main_layout.addWidget(left_col_widget, 4)
         main_layout.addWidget(right_col_widget, 6)
