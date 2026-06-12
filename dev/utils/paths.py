@@ -3,6 +3,7 @@ import sys
 
 
 def resource_path(relative_path):
+    """回傳資源絕對路徑;PyInstaller 打包執行時改以解壓目錄 sys._MEIPASS 為基底。"""
     if hasattr(sys, "_MEIPASS"):
         base_path = sys._MEIPASS
     else:

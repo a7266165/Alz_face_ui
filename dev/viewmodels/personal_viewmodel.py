@@ -23,7 +23,7 @@ class PersonalViewModel(QObject):
     - 計算年齡 (純邏輯)
     - 必填欄位驗證
     - CSV 重複查詢與寫入
-    - 持續追蹤目前的編號 / 試次序號,供 SessionViewModel 取用
+    - 持續追蹤目前的研究編號 / 收案序號,供 SessionViewModel 取用
     """
 
     # 對 View 的訊號

@@ -156,7 +156,6 @@ class SessionViewModel(QObject):
         self._set_state(self.STATE_PREPARING)
         self.log_message.emit(f"[錄製] 開始流程  語言:{lang}  檔案:{filename}")
 
-        # 提示幀數上限設定
         if self.camera_vm.max_frames > 0:
             self.log_message.emit(
                 f"[錄製] 本次幀數上限: {self.camera_vm.max_frames} 幀"

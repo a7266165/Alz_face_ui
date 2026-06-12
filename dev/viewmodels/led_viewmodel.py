@@ -69,7 +69,7 @@ class LEDViewModel(QObject):
         )
 
     def _run_action(self, action_fn, status_text, success_log, *, fail_log, timer_fn=None):
-        """三動作共用骨架:檢查連線 → 執行 → 調整計時器 → 更新狀態與紀錄;失敗則記錄。
+        """三動作共用骨架。
 
         action_fn 以 lambda 延遲對 self.controller 取值,確保未連線時先被守衛擋下、不觸發 AttributeError。
         """

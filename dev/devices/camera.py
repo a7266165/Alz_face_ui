@@ -123,7 +123,7 @@ class VideoRecorder(QObject):
 
 
 class CameraWorker(QObject):
-    """純粹的相機擷取類別"""
+    """相機擷取迴圈:逐幀發出原始幀與疊加偵測框的處理幀"""
 
     frame_ready = pyqtSignal(np.ndarray)
     processed_frame_ready = pyqtSignal(np.ndarray)
@@ -184,7 +184,6 @@ class CameraWorker(QObject):
         # 中央的綠色參考框輕量,維持顯示
         cv2.rectangle(frame, (cx - 40, cy - 40), (cx + 40, cy + 40), (0, 255, 0), 2)
 
-        # 臉部偵測:只在啟用時才執行 (錄影中關閉以節省 CPU)
         if self.face_detection_enabled:
             self._frame_index += 1
             if self._frame_index % RECORD_FPS == 1:

@@ -8,12 +8,9 @@ from devices.camera import RECORD_FPS, CameraWorker, FpsCalculator, VideoRecorde
 
 
 class CameraViewModel(QObject):
-    """攝影機預覽與錄製的 ViewModel:
+    """攝影機預覽與錄製的 ViewModel。
 
     錄製是被動的:由外部呼叫 `start_recording_to(path)` 才開始。
-    額外:
-    - 支援單次錄製的幀數上限,達上限時 recorder 自行停止寫入。
-    - 錄影中關閉臉部偵測以降低 CPU 負載,結束後恢復。
     """
 
     frame_update = pyqtSignal(QPixmap)
@@ -25,6 +22,8 @@ class CameraViewModel(QObject):
     recording_failed = pyqtSignal(str)
     camera_error = pyqtSignal(str)
 
+    # 經 signal 轉發,讓 start/stop 在 record_thread 執行 (queued connection);
+    # 直接呼叫方法會在 GUI 執行緒開關 VideoWriter
     _start_record_signal = pyqtSignal(str, int, int, int)
     _stop_record_signal = pyqtSignal()
 
@@ -111,7 +110,6 @@ class CameraViewModel(QObject):
         if self.is_recording:
             return
         self.is_recording = True
-        # 錄影期間關閉臉部偵測以節省 CPU
         self.worker.set_face_detection(False)
         self._start_record_signal.emit(
             filepath, *self.worker.frame_size, self.max_frames

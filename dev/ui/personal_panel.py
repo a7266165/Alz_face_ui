@@ -50,7 +50,7 @@ class PersonalPanel(QFrame):
         grid.addWidget(
             HoverLabel(
                 "收案序號 :",
-                "受試者在當天第幾次收案\n(當天第幾次收案。例如：當天第二次收案，序號即為 2。)",
+                "受試者在當天第幾次收案。例如：當天第二次收案，序號即為 2。",
             ),
             0,
             2,
