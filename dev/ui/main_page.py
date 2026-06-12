@@ -31,6 +31,7 @@ class SinglePageDashboard(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.setObjectName("Dashboard")  # 對應 style.py 背景規則,不再依賴類名選擇器
         self.setMinimumSize(1100, 750)
 
         # 1. 建立所有 ViewModel

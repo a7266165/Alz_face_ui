@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.widget_helper import create_title
+from ui.widget_helper import create_title, set_qss_property
 from viewmodels import LanguageViewModel
 
 
@@ -37,12 +37,5 @@ class LanguagePanel(QFrame):
         self.viewmodel.language_changed.connect(self._on_language_changed)
 
     def _on_language_changed(self, lang):
-        self._set_selected(self.btn_mandarin, lang == LanguageViewModel.MANDARIN)
-        self._set_selected(self.btn_taiwanese, lang == LanguageViewModel.TAIWANESE)
-
-    @staticmethod
-    def _set_selected(btn, on):
-        """切換按鈕的 selected 屬性並重新套用樣式 (對應 style.py 的 [selected] 規則)。"""
-        btn.setProperty("selected", on)
-        btn.style().unpolish(btn)
-        btn.style().polish(btn)
+        set_qss_property(self.btn_mandarin, "selected", lang == LanguageViewModel.MANDARIN)
+        set_qss_property(self.btn_taiwanese, "selected", lang == LanguageViewModel.TAIWANESE)

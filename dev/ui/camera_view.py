@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ui.widget_helper import set_qss_property
 from viewmodels import CameraViewModel, SessionViewModel
 
 
@@ -42,9 +43,9 @@ class CameraView(QWidget):
 
         # 攝影機預覽
         self.preview_label = QLabel("攝影機畫面預覽")
+        self.preview_label.setObjectName("CameraPreview")  # 樣式見 style.py
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setMinimumHeight(400)
-        self.preview_label.setStyleSheet("background-color: black; color: white;")
         layout.addWidget(self.preview_label, stretch=1)
 
         # 儲存路徑
@@ -89,23 +90,17 @@ class CameraView(QWidget):
         if dir_path:
             self.camera_vm.set_save_directory(dir_path)
 
+    BTN_RECORD_TEXTS = {
+        SessionViewModel.STATE_IDLE: "開始錄影",
+        SessionViewModel.STATE_PREPARING: "準備中…(點擊取消)",
+        SessionViewModel.STATE_RECORDING: "停止錄影",
+    }
+
     def _on_recording_state_changed(self, state):
-        if state == SessionViewModel.STATE_IDLE:
-            self.btn_record.setText("開始錄影")
-            self.btn_record.setStyleSheet("")
-            self.time_label.setVisible(False)
-        elif state == SessionViewModel.STATE_PREPARING:
-            self.btn_record.setText("準備中…(點擊取消)")
-            self.btn_record.setStyleSheet(
-                "background-color: #ffaa00; color: white; font-weight: bold;"
-            )
-            self.time_label.setVisible(False)
-        elif state == SessionViewModel.STATE_RECORDING:
-            self.btn_record.setText("停止錄影")
-            self.btn_record.setStyleSheet(
-                "background-color: #ff4444; color: white; font-weight: bold;"
-            )
-            self.time_label.setVisible(True)
+        self.btn_record.setText(self.BTN_RECORD_TEXTS[state])
+        # 顏色由 style.py 的 [recState] 規則決定,狀態字串即屬性值
+        set_qss_property(self.btn_record, "recState", state)
+        self.time_label.setVisible(state == SessionViewModel.STATE_RECORDING)
 
     def _on_recording_auto_stopped(self):
         QMessageBox.information(
