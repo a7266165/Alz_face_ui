@@ -42,7 +42,7 @@ class PersonalViewModel(QObject):
         self.current_trial_id = "1"
 
         self._create_empty_csv()  # 確保 CSV 檔存在且有標頭
-        self.query_set = None
+        self.query_set = self._load_query_set()
 
     def _validate_range(
         self, value: str, low: float, high: float, label: str, unit: str
@@ -116,15 +116,13 @@ class PersonalViewModel(QObject):
             return
 
         try:
-            file_exists = os.path.exists(self.csv_file)
             row = {h: data.get(h, "") for h in CSV_HEADERS}
+            self._create_empty_csv()  # CSV 被外部刪除時重建標頭,append 永遠接在標頭之後
             with open(self.csv_file, "a", encoding="utf-8-sig", newline="") as f:
                 writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
-                if not file_exists:
-                    writer.writeheader()
                 writer.writerow(row)
-            self.save_succeeded.emit("資料已成功儲存!")
             self.query_set.add((subject_id, trial_id, session_date))
+            self.save_succeeded.emit("資料已成功儲存!")
         except Exception as e:
             self.save_failed.emit(f"無法寫入檔案:\n{e}")
 
@@ -136,31 +134,14 @@ class PersonalViewModel(QObject):
 
     # ---------- 內部 ----------
     def _find_record(self, subject_id: str, trial_id: str, session_date: str) -> bool:
-        if not os.path.exists(self.csv_file):
-            return False
-        self._create_query_set(self.csv_file)
-        if self.query_set is None:
-            return False
-        key = (subject_id, trial_id, session_date)
-        if key in self.query_set:
-            return True
-        return False
+        return (subject_id, trial_id, session_date) in self.query_set
 
-    def _create_query_set(self, csv_file: str):
-        if self.query_set is not None:
-            return
-        self.query_set = set()
-        with open(csv_file, "r", encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                if row is None:
-                    continue
-                key = (
-                    row.get("研究編號"),
-                    row.get("收案序號"),
-                    row.get("收案日期"),
-                )
-                self.query_set.add(key)
+    def _load_query_set(self) -> set:
+        with open(self.csv_file, "r", encoding="utf-8-sig", newline="") as f:
+            return {
+                (row.get("研究編號"), row.get("收案序號"), row.get("收案日期"))
+                for row in csv.DictReader(f)
+            }
 
     def _create_empty_csv(self):
         if not os.path.exists(self.csv_file):
