@@ -105,6 +105,14 @@ class CameraViewModel(QObject):
             self.save_dir = path
             self.path_updated.emit(self.save_dir)
 
+    @property
+    def box_thickness(self):
+        return self.worker.box_thickness
+
+    def set_box_thickness(self, thickness):
+        """調整偵測框線粗度 (暫時性 UI 調校;當面調定後寫死固定值)。"""
+        self.worker.set_box_thickness(thickness)
+
     # ---------- 錄製控制 ----------
     def start_recording_to(self, filepath: str):
         if self.is_recording:

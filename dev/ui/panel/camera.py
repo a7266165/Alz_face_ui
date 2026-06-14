@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ui.utils.widgets import set_qss_property
+from ui.utils.widgets import NoWheelSpinBox, set_qss_property
 from viewmodels import CameraViewModel, SessionViewModel
 
 
@@ -37,6 +37,15 @@ class CameraPanel(QWidget):
         self.time_label.setStyleSheet("color: red; font-weight: bold; font-size: 16px;")
         self.time_label.setVisible(False)
         top_info_layout.addWidget(self.fps_label)
+
+        # --- 暫時性: 偵測框線粗度即時調校 (供收案者當面調整);調定後移除此區塊並把粗度寫死 ---
+        self.thickness_spin = NoWheelSpinBox()
+        self.thickness_spin.setRange(1, 15)
+        self.thickness_spin.setValue(self.camera_vm.box_thickness)
+        top_info_layout.addWidget(QLabel("｜框線粗度"))
+        top_info_layout.addWidget(self.thickness_spin)
+        # --- 暫時性區塊結束 ---
+
         top_info_layout.addStretch()
         top_info_layout.addWidget(self.time_label)
         layout.addLayout(top_info_layout)
@@ -82,6 +91,8 @@ class CameraPanel(QWidget):
         self.btn_path.clicked.connect(self._choose_directory)
         self.btn_record.clicked.connect(self.session_vm.toggle_recording)
         self.btn_finish.clicked.connect(self.session_vm.finish)
+        # 暫時性: 框線粗度即時調校 (調定後連同上方 spinbox 一併移除)
+        self.thickness_spin.valueChanged.connect(self.camera_vm.set_box_thickness)
 
     def _choose_directory(self):
         dir_path = QFileDialog.getExistingDirectory(

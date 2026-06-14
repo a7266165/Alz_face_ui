@@ -140,6 +140,9 @@ class CameraWorker(QObject):
         # 是否進行臉部偵測。錄影時關閉以降低 CPU 負載。
         # 旗標為 bool,Python 對單一布林讀寫具原子性,跨執行緒讀寫安全。
         self.face_detection_enabled = True
+        # 偵測框 (綠/紅/藍) 線粗;int 讀寫同具原子性,跨執行緒安全。
+        # TODO: 當面調定後改回固定值,並移除 set_box_thickness 與面板的調整 spinbox。
+        self.box_thickness = 2
 
     @property
     def frame_size(self):
@@ -152,6 +155,10 @@ class CameraWorker(QObject):
         if not self.face_detection_enabled:
             # 立即清除快取的臉部框,避免畫面殘留
             self._cached_faces = None
+
+    def set_box_thickness(self, thickness: int):
+        """供外部 (ViewModel) 即時調整偵測框線粗度 (暫時性調校用)。"""
+        self.box_thickness = max(1, int(thickness))
 
     def run(self):
         self.running = True
@@ -182,7 +189,9 @@ class CameraWorker(QObject):
         h, w, _ = frame.shape
         cx, cy = w // 2, h // 2
         # 中央的綠色參考框輕量,維持顯示
-        cv2.rectangle(frame, (cx - 40, cy - 40), (cx + 40, cy + 40), (0, 255, 0), 2)
+        cv2.rectangle(
+            frame, (cx - 40, cy - 40), (cx + 40, cy + 40), (0, 255, 0), self.box_thickness
+        )
 
         if self.face_detection_enabled:
             self._frame_index += 1
@@ -197,7 +206,9 @@ class CameraWorker(QObject):
                         if abs(face_cx - cx) < 40 and abs(face_cy - cy) < 40
                         else (255, 0, 0)
                     )
-                    cv2.rectangle(frame, (x, y), (x + fw, y + fh), box_color, 2)
+                    cv2.rectangle(
+                        frame, (x, y), (x + fw, y + fh), box_color, self.box_thickness
+                    )
         return frame
 
     def stop(self):
