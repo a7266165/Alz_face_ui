@@ -98,11 +98,11 @@ dev/
 ├── utils/
 │   └── paths.py
 └── viewmodels/
-	├── camera_viewmodel.py
-	├── language_viewmodel.py
-	├── led_viewmodel.py
-	├── personal_viewmodel.py
-	└── session_viewmodel.py
+	├── camera.py
+	├── language.py
+	├── led.py
+	├── personal.py
+	└── session.py
 ```
 
 ## 打包可執行檔
