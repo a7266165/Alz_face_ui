@@ -23,6 +23,7 @@ class TutorialDialog(QDialog):
         self.setWindowTitle(f"受試者講解 ({language})")
         self.setMinimumSize(640, 480)
         self._slider_pressed = False
+        self._released = False  # _on_close 與 closeEvent 可能都觸發,僅釋放一次
 
         self.player = QMediaPlayer(self)
         self.audio_output = QAudioOutput(self)
@@ -134,9 +135,19 @@ class TutorialDialog(QDialog):
         event.accept()
 
     def _stop_and_release(self):
-        """停止並釋放 QAudioOutput,避免關窗後音訊資源殘留"""
+        """完整停止並切斷播放器的輸出/來源。
+
+        播放中關窗時,若不先 stop 並清空 source/output 就讓播放器被銷毀,
+        Windows 媒體後端會在解碼管線仍運作時被拆除而卡死整個事件迴圈
+        (連帶凍結主收案 UI)。需防重入:_on_close 與 closeEvent 可能都會呼叫。
+        """
+        if self._released:
+            return
+        self._released = True
         self.player.stop()
-        self.audio_output.deleteLater()
+        self.player.setSource(QUrl())
+        self.player.setVideoOutput(None)
+        self.player.setAudioOutput(None)
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:

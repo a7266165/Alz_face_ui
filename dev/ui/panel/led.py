@@ -74,3 +74,5 @@ class LEDPanel(QFrame):
     def _show_tutorial_dialog(self, language):
         dlg = TutorialDialog(language, self)
         dlg.start()
+        # start() 內走 exec() 阻塞至關窗;返回後銷毀,避免每次開講解都殘留一個播放器
+        dlg.deleteLater()
