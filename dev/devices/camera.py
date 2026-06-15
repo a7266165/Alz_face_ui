@@ -13,6 +13,13 @@ from utils.paths import resource_path
 # 錄影輸出與偵測節流共用的幀率假設;實際擷取幀率由攝影機決定 (UI 顯示實測值)
 RECORD_FPS = 30
 
+# 中央對準框的半邊長 (px):綠色參考框與鼻尖「對準」(紅/藍) 判定共用同一基準,
+# 確保視覺提示與判定邏輯一致 (框 = 2×半邊長 = 160×160)
+ALIGN_BOX_HALF = 80
+
+# BlazeFace short-range 每個偵測回傳 6 個臉部 keypoint;索引 2 為鼻尖
+NOSE_TIP_INDEX = 2
+
 
 class FpsCalculator(QObject):
     fps_ready = pyqtSignal(str)
@@ -48,22 +55,28 @@ class FaceDetector:
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         results = self.mediapipe_facedetector.detect(mp_image)
 
+        h, w, _ = frame.shape
         faces = []
         if results.detections:
             for detection in results.detections:
                 bbox = detection.bounding_box
-                x, y = bbox.origin_x, bbox.origin_y
-                fw, fh = bbox.width, bbox.height
+                x = max(0, bbox.origin_x)
+                y = max(0, bbox.origin_y)
+                fw = min(bbox.width, w - x)
+                fh = min(bbox.height, h - y)
 
-                h, w, _ = frame.shape
-                x = max(0, x)
-                y = max(0, y)
-                fw = min(fw, w - x)
-                fh = min(fh, h - y)
-
-                faces.append((x, y, fw, fh))
+                faces.append((x, y, fw, fh, self._nose_tip(detection, w, h)))
 
         return faces
+
+    @staticmethod
+    def _nose_tip(detection, w, h):
+        """鼻尖像素座標 (x, y);keypoint 缺漏時回 None。keypoint 為正規化座標。"""
+        kps = detection.keypoints
+        if not kps or len(kps) <= NOSE_TIP_INDEX:
+            return None
+        kp = kps[NOSE_TIP_INDEX]
+        return (int(kp.x * w), int(kp.y * h))
 
     def close(self):
         """釋放 mediapipe 偵測器資源。"""
@@ -190,7 +203,11 @@ class CameraWorker(QObject):
         cx, cy = w // 2, h // 2
         # 中央的綠色參考框輕量,維持顯示
         cv2.rectangle(
-            frame, (cx - 40, cy - 40), (cx + 40, cy + 40), (0, 255, 0), self.box_thickness
+            frame,
+            (cx - ALIGN_BOX_HALF, cy - ALIGN_BOX_HALF),
+            (cx + ALIGN_BOX_HALF, cy + ALIGN_BOX_HALF),
+            (0, 255, 0),
+            self.box_thickness,
         )
 
         if self.face_detection_enabled:
@@ -199,16 +216,19 @@ class CameraWorker(QObject):
                 self._cached_faces = self.face_detector.detect_faces(frame)
 
             if self._cached_faces:
-                for x, y, fw, fh in self._cached_faces:
-                    face_cx, face_cy = x + fw // 2, y + fh // 2
-                    box_color = (
-                        (0, 0, 255)
-                        if abs(face_cx - cx) < 40 and abs(face_cy - cy) < 40
-                        else (255, 0, 0)
+                for x, y, fw, fh, nose in self._cached_faces:
+                    # 以鼻尖是否落在中央綠框內決定對準 (紅) 與否 (藍)
+                    aligned = (
+                        nose is not None
+                        and abs(nose[0] - cx) < ALIGN_BOX_HALF
+                        and abs(nose[1] - cy) < ALIGN_BOX_HALF
                     )
+                    box_color = (0, 0, 255) if aligned else (255, 0, 0)
                     cv2.rectangle(
                         frame, (x, y), (x + fw, y + fh), box_color, self.box_thickness
                     )
+                    if nose is not None:
+                        cv2.circle(frame, nose, 3, box_color, -1)
         return frame
 
     def stop(self):
